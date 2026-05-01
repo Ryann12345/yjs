@@ -26,8 +26,7 @@ class SetupDialog(tk.Toplevel):
         
         self.center_window()
         
-        self.update()
-        self.grab_set()
+        self.focus_set()
 
     def center_window(self):
         self.update_idletasks()

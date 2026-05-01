@@ -20,13 +20,14 @@ class GoalDialog(tk.Toplevel):
         self.configure(bg=Colors.BG_MAIN)
 
         self.transient(parent)
-        self.grab_set()
 
         self._create_widgets()
         if self.goal:
             self._load_goal_data()
 
         self.center_window()
+
+        self.focus_set()
 
     def center_window(self):
         self.update_idletasks()

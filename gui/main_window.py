@@ -33,10 +33,7 @@ class MainWindow(tk.Tk):
         self._create_menu_bar()
         self._create_main_layout()
 
-        if not self.data_manager.has_user_info():
-            self._show_setup_dialog()
-
-        self._check_reminders()
+        self._needs_setup = not self.data_manager.has_user_info()
 
     def _set_window_icon(self):
         try:
@@ -273,5 +270,12 @@ class MainWindow(tk.Tk):
             "- 本地数据存储"
         )
 
+    def _after_init(self):
+        if self._needs_setup:
+            self._show_setup_dialog()
+        else:
+            self._check_reminders()
+
     def run(self):
+        self.after(100, self._after_init)
         self.mainloop()
