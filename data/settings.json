@@ -1,0 +1,5 @@
+{
+  "theme": "light",
+  "reminder_enabled": true,
+  "reminder_days_before": 3
+}
