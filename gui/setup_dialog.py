@@ -18,7 +18,6 @@ class SetupDialog(tk.Toplevel):
         self.configure(bg=Colors.BG_MAIN)
         
         self.transient(parent)
-        self.grab_set()
         
         self.result = None
         
@@ -26,6 +25,9 @@ class SetupDialog(tk.Toplevel):
         self._load_existing_data()
         
         self.center_window()
+        
+        self.update()
+        self.grab_set()
 
     def center_window(self):
         self.update_idletasks()

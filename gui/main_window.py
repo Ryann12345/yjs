@@ -163,38 +163,24 @@ class MainWindow(tk.Tk):
         right_frame = tk.Frame(self.main_paned, bg=Colors.BG_CARD)
         self.main_paned.add(right_frame, weight=2)
 
-        progress_label = tk.Label(
-            right_frame,
-            text="进度概览",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        )
-        progress_label.pack(fill=tk.X, padx=15, pady=(15, 5))
-
         self.progress_panel = ProgressPanel(
             right_frame,
             self.data_manager
         )
-        self.progress_panel.pack(fill=tk.BOTH, expand=True)
+        self.progress_panel.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
 
-        advice_label = tk.Label(
-            right_frame,
-            text="规划建议",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        )
-        advice_label.pack(fill=tk.X, padx=15, pady=(15, 5))
+        separator = ttk.Separator(right_frame, orient=tk.HORIZONTAL)
+        separator.pack(fill=tk.X, padx=10, pady=5)
 
         self.advice_panel = AdvicePanel(
             right_frame,
             self.data_manager
         )
-        self.advice_panel.pack(fill=tk.BOTH, expand=True)
+        self.advice_panel.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
 
     def _show_setup_dialog(self):
-        SetupDialog(self, self.data_manager, on_complete=self._on_setup_complete)
+        dialog = SetupDialog(self, self.data_manager, on_complete=self._on_setup_complete)
+        self.wait_window(dialog)
 
     def _on_setup_complete(self, user_info: Optional[UserInfo]):
         self._refresh_all()
