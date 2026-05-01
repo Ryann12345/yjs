@@ -1,40 +1,32 @@
 class Colors:
-    BG_MAIN = "#0f172a"
-    BG_CARD = "#1e293b"
-    BG_CARD_LIGHT = "#334155"
-    BG_HOVER = "#475569"
+    BG_MAIN = "#f8fafc"
+    BG_CARD = "#ffffff"
+    BG_CARD_LIGHT = "#f1f5f9"
+    BG_HOVER = "#e2e8f0"
     BG_ACCENT = "#3b82f6"
-    BG_ACCENT_LIGHT = "#60a5fa"
-    BG_SECTION = "#1e293b"
+    BG_ACCENT_LIGHT = "#dbeafe"
+    BG_SECTION = "#ffffff"
     
-    TEXT_PRIMARY = "#f1f5f9"
-    TEXT_SECONDARY = "#94a3b8"
-    TEXT_MUTED = "#64748b"
-    TEXT_ACCENT = "#60a5fa"
+    TEXT_PRIMARY = "#1e293b"
+    TEXT_SECONDARY = "#64748b"
+    TEXT_MUTED = "#94a3b8"
+    TEXT_ACCENT = "#2563eb"
     
     ACCENT_PRIMARY = "#3b82f6"
+    ACCENT_HOVER = "#2563eb"
     ACCENT_SUCCESS = "#22c55e"
+    ACCENT_SUCCESS_HOVER = "#16a34a"
     ACCENT_WARNING = "#f59e0b"
+    ACCENT_WARNING_HOVER = "#d97706"
     ACCENT_DANGER = "#ef4444"
-    ACCENT_INFO = "#8b5cf6"
-    ACCENT_PURPLE = "#a855f7"
+    ACCENT_DANGER_HOVER = "#dc2626"
+    ACCENT_INFO = "#6366f1"
+    ACCENT_PURPLE = "#8b5cf6"
     ACCENT_CYAN = "#06b6d4"
-    ACCENT_PINK = "#ec4899"
     
-    BORDER_COLOR = "#334155"
-    BORDER_LIGHT = "#475569"
+    BORDER_COLOR = "#e2e8f0"
+    BORDER_LIGHT = "#f1f5f9"
     BORDER_ACCENT = "#3b82f6"
-    
-    SHADOW_LIGHT = "rgba(0, 0, 0, 0.1)"
-    SHADOW_MEDIUM = "rgba(0, 0, 0, 0.2)"
-    SHADOW_HEAVY = "rgba(0, 0, 0, 0.3)"
-    
-    GRADIENT_BLUE_START = "#3b82f6"
-    GRADIENT_BLUE_END = "#1d4ed8"
-    GRADIENT_PURPLE_START = "#8b5cf6"
-    GRADIENT_PURPLE_END = "#6d28d9"
-    GRADIENT_CYAN_START = "#06b6d4"
-    GRADIENT_CYAN_END = "#0891b2"
     
     TASK_TYPE_COLORS = {
         "课程": "#22c55e",
@@ -85,11 +77,11 @@ class Colors:
 class Fonts:
     FAMILY = "Microsoft YaHei UI, Segoe UI, Roboto, Arial, sans-serif"
     FAMILY_TITLE = "Microsoft YaHei UI, SimHei, sans-serif"
-    FAMILY_MONO = "Consolas, Monaco, monospace"
     
-    SIZE_H1 = 26
-    SIZE_H2 = 22
+    SIZE_H1 = 24
+    SIZE_H2 = 20
     SIZE_H3 = 18
+    SIZE_LARGE = 18
     SIZE_TITLE = 16
     SIZE_SUBTITLE = 14
     SIZE_NORMAL = 13
@@ -100,7 +92,6 @@ class Fonts:
     WEIGHT_BOLD = "bold"
     WEIGHT_SEMIBOLD = "bold"
     WEIGHT_NORMAL = "normal"
-    WEIGHT_LIGHT = "normal"
 
 
 class Spacing:
@@ -118,29 +109,8 @@ class Spacing:
     WINDOW_PADDING = 16
     
     BORDER_RADIUS = 8
-    BORDER_RADIUS_SMALL = 6
+    BORDER_RADIUS_SMALL = 4
     BORDER_RADIUS_LARGE = 12
-    BORDER_RADIUS_PILL = 20
-
-
-class Shadows:
-    @staticmethod
-    def get_shadow_style(intensity: str = "medium") -> dict:
-        if intensity == "light":
-            return {
-                "relief": "flat",
-                "bd": 0
-            }
-        elif intensity == "heavy":
-            return {
-                "relief": "flat",
-                "bd": 0
-            }
-        else:
-            return {
-                "relief": "flat",
-                "bd": 0
-            }
 
 
 class Styles:
@@ -297,7 +267,7 @@ class Styles:
     @staticmethod
     def get_input_style() -> dict:
         return {
-            "bg": Colors.BG_MAIN,
+            "bg": Colors.BG_CARD,
             "fg": Colors.TEXT_PRIMARY,
             "font": (Fonts.FAMILY, Fonts.SIZE_NORMAL),
             "insertbackground": Colors.ACCENT_PRIMARY,
@@ -313,7 +283,7 @@ class Styles:
     @staticmethod
     def get_textarea_style() -> dict:
         return {
-            "bg": Colors.BG_MAIN,
+            "bg": Colors.BG_CARD,
             "fg": Colors.TEXT_PRIMARY,
             "font": (Fonts.FAMILY, Fonts.SIZE_NORMAL),
             "insertbackground": Colors.ACCENT_PRIMARY,
@@ -327,7 +297,7 @@ class Styles:
         }
     
     @staticmethod
-    def get_label_style(secondary: bool = False, muted: bool = False, accent: bool = False) -> dict:
+    def get_label_style(secondary: bool = False, muted: bool = False, accent: bool = False, bg_color: str = None) -> dict:
         if muted:
             fg = Colors.TEXT_MUTED
         elif secondary:
@@ -337,8 +307,10 @@ class Styles:
         else:
             fg = Colors.TEXT_PRIMARY
         
+        bg = bg_color if bg_color else Colors.BG_CARD
+        
         return {
-            "bg": Colors.BG_CARD,
+            "bg": bg,
             "fg": fg,
             "font": (Fonts.FAMILY, Fonts.SIZE_NORMAL)
         }

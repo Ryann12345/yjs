@@ -170,11 +170,11 @@ class GoalsPanel(tk.Frame):
 
     def _create_goal_card(self, parent, goal: Goal, is_completed: bool = False):
         if is_completed:
-            card_bg = "#1e293b"
-            border_color = "#334155"
+            card_bg = "#f8fafc"
+            border_color = Colors.BORDER_COLOR
         else:
-            card_bg = Colors.BG_CARD_LIGHT
-            border_color = "#475569"
+            card_bg = Colors.BG_CARD
+            border_color = Colors.BORDER_COLOR
 
         card_frame = tk.Frame(parent, bg=card_bg)
         card_frame.pack(fill=tk.X, pady=Spacing.SM)
@@ -282,7 +282,7 @@ class GoalsPanel(tk.Frame):
         progress_frame = tk.Frame(card_frame, bg=card_bg)
         progress_frame.pack(fill=tk.X, padx=Spacing.XXL, pady=(Spacing.MD, Spacing.XXL))
 
-        progress_bar_bg = tk.Frame(progress_frame, bg="#1e293b", height=12)
+        progress_bar_bg = tk.Frame(progress_frame, bg=Colors.BG_CARD_LIGHT, height=12)
         progress_bar_bg.pack(fill=tk.X)
 
         progress_color = Colors.get_progress_color(goal.progress)

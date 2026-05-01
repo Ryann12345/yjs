@@ -78,7 +78,7 @@ class TodayPanel(tk.Frame):
         has_urgent = reminder_counts["urgent"] > 0
 
         if has_overdue or has_urgent:
-            alert_frame = tk.Frame(self.task_container, bg="#451a1a")
+            alert_frame = tk.Frame(self.task_container, bg="#fef2f2")
             alert_frame.pack(fill=tk.X, pady=Spacing.SM)
             alert_frame.configure(highlightbackground=Colors.ACCENT_DANGER, highlightthickness=1)
 
@@ -92,8 +92,8 @@ class TodayPanel(tk.Frame):
                 alert_frame,
                 text=alert_text,
                 font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
-                fg="#fecaca",
-                bg="#451a1a",
+                fg="#991b1b",
+                bg="#fef2f2",
                 padx=Spacing.LG,
                 pady=Spacing.MD
             )
@@ -170,17 +170,17 @@ class TodayPanel(tk.Frame):
         is_overdue = task.status == TaskStatus.OVERDUE
         
         if is_completed:
-            card_bg = "#1e293b"
-            border_color = "#334155"
+            card_bg = "#f8fafc"
+            border_color = Colors.BORDER_COLOR
         elif is_urgent and not is_completed:
-            card_bg = "#2a1a1a"
-            border_color = "#ef4444"
+            card_bg = "#fffbeb"
+            border_color = Colors.ACCENT_WARNING
         elif is_overdue:
-            card_bg = "#2a1a1a"
-            border_color = "#ef4444"
+            card_bg = "#fef2f2"
+            border_color = Colors.ACCENT_DANGER
         else:
-            card_bg = Colors.BG_CARD_LIGHT
-            border_color = "#475569"
+            card_bg = Colors.BG_CARD
+            border_color = Colors.BORDER_COLOR
 
         card_frame = tk.Frame(parent, bg=card_bg)
         card_frame.pack(fill=tk.X, pady=Spacing.SM)
@@ -286,7 +286,7 @@ class TodayPanel(tk.Frame):
             progress_frame = tk.Frame(center_section, bg=card_bg)
             progress_frame.pack(fill=tk.X, pady=(Spacing.SM, 0))
 
-            progress_bar_bg = tk.Frame(progress_frame, bg="#1e293b", height=8)
+            progress_bar_bg = tk.Frame(progress_frame, bg=Colors.BG_CARD_LIGHT, height=8)
             progress_bar_bg.pack(fill=tk.X)
 
             progress_color = Colors.get_progress_color(task.progress)
