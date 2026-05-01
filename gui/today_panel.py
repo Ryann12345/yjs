@@ -108,12 +108,16 @@ class TodayPanel(tk.Frame):
         scrollbar = ttk.Scrollbar(self.task_container, orient=tk.VERTICAL, command=canvas.yview)
         scrollable_frame = tk.Frame(canvas, bg=Colors.BG_CARD)
 
-        scrollable_frame.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
+        def _on_frame_configure(event):
+            canvas.configure(scrollregion=canvas.bbox("all"))
 
-        canvas.create_window((0, 0), window=scrollable_frame, anchor=tk.NW, width=canvas.winfo_reqwidth())
+        def _on_canvas_configure(event):
+            canvas.itemconfig(canvas_window, width=event.width)
+
+        scrollable_frame.bind("<Configure>", _on_frame_configure)
+        canvas.bind("<Configure>", _on_canvas_configure)
+
+        canvas_window = canvas.create_window((0, 0), window=scrollable_frame, anchor=tk.NW)
         canvas.configure(yscrollcommand=scrollbar.set)
 
         for task, is_urgent in all_display_tasks:
