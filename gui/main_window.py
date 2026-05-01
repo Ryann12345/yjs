@@ -45,10 +45,10 @@ class MainWindow(tk.Tk):
             pass
 
     def _create_menu_bar(self):
-        menu_bar = tk.Menu(self, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        menu_bar = tk.Menu(self, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), bg=Colors.BG_CARD, fg=Colors.TEXT_PRIMARY)
         self.config(menu=menu_bar)
 
-        file_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        file_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), bg=Colors.BG_CARD, fg=Colors.TEXT_PRIMARY)
         menu_bar.add_cascade(label="文件(F)", menu=file_menu)
         file_menu.add_command(label="新建任务\tCtrl+N", command=self._add_task, accelerator="Ctrl+N")
         file_menu.add_command(label="新建目标\tCtrl+G", command=self._add_goal, accelerator="Ctrl+G")
@@ -60,7 +60,7 @@ class MainWindow(tk.Tk):
         file_menu.add_separator()
         file_menu.add_command(label="退出\tAlt+F4", command=self.quit, accelerator="Alt+F4")
 
-        edit_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        edit_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), bg=Colors.BG_CARD, fg=Colors.TEXT_PRIMARY)
         menu_bar.add_cascade(label="编辑(E)", menu=edit_menu)
         edit_menu.add_command(label="个人信息设置...", command=self._show_setup_dialog)
         edit_menu.add_command(label="查看所有任务", command=self._show_all_tasks)
@@ -70,16 +70,13 @@ class MainWindow(tk.Tk):
         edit_menu.add_separator()
         edit_menu.add_command(label="清除所有数据...", command=self._clear_all_data)
 
-        view_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        view_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), bg=Colors.BG_CARD, fg=Colors.TEXT_PRIMARY)
         menu_bar.add_cascade(label="视图(V)", menu=view_menu)
         view_menu.add_command(label="今日待办", command=lambda: self._switch_tab(0))
         view_menu.add_command(label="长期目标", command=lambda: self._switch_tab(1))
         view_menu.add_command(label="时间线", command=lambda: self._switch_tab(2))
-        view_menu.add_separator()
-        view_menu.add_command(label="进度概览", command=self._focus_progress)
-        view_menu.add_command(label="规划建议", command=self._focus_advice)
 
-        help_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        help_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), bg=Colors.BG_CARD, fg=Colors.TEXT_PRIMARY)
         menu_bar.add_cascade(label="帮助(H)", menu=help_menu)
         help_menu.add_command(label="使用指南", command=self._show_guide)
         help_menu.add_command(label="快捷键说明", command=self._show_shortcuts)
@@ -99,12 +96,12 @@ class MainWindow(tk.Tk):
             self._create_header(user_info)
 
         content_container = tk.Frame(self.main_container, bg=Colors.BG_MAIN)
-        content_container.pack(fill=tk.BOTH, expand=True)
+        content_container.pack(fill=tk.BOTH, expand=True, pady=(Spacing.XL if user_info else 0, 0))
 
         left_frame = tk.Frame(content_container, bg=Colors.BG_MAIN)
         left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, Spacing.MD))
 
-        right_frame = tk.Frame(content_container, bg=Colors.BG_MAIN, width=380)
+        right_frame = tk.Frame(content_container, bg=Colors.BG_MAIN, width=340)
         right_frame.pack(side=tk.RIGHT, fill=tk.Y)
         right_frame.pack_propagate(False)
 
@@ -113,14 +110,25 @@ class MainWindow(tk.Tk):
 
     def _create_header(self, user_info: UserInfo):
         header_frame = tk.Frame(self.main_container, bg=Colors.BG_CARD)
-        header_frame.pack(fill=tk.X, pady=(0, Spacing.LG))
+        header_frame.pack(fill=tk.X)
         header_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
 
         left_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
-        left_header.pack(side=tk.LEFT, padx=Spacing.XL, pady=Spacing.MD)
+        left_header.pack(side=tk.LEFT, padx=Spacing.XXL, pady=Spacing.XL)
+
+        icon_label = tk.Label(
+            left_header,
+            text="📚",
+            font=(Fonts.FAMILY, 28),
+            bg=Colors.BG_CARD
+        )
+        icon_label.pack(side=tk.LEFT, padx=(0, Spacing.XL))
+
+        title_container = tk.Frame(left_header, bg=Colors.BG_CARD)
+        title_container.pack(side=tk.LEFT)
 
         welcome_label = tk.Label(
-            left_header,
+            title_container,
             text="研究生规划工作台",
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_H2, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
@@ -139,9 +147,9 @@ class MainWindow(tk.Tk):
             info_parts.append(f"发展目标：{user_info.target.value}")
 
         if info_parts:
-            info_text = "  |  ".join(info_parts)
+            info_text = "  ·  ".join(info_parts)
             info_label = tk.Label(
-                left_header,
+                title_container,
                 text=info_text,
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
                 fg=Colors.TEXT_SECONDARY,
@@ -150,16 +158,35 @@ class MainWindow(tk.Tk):
             info_label.pack(anchor=tk.W, pady=(Spacing.XS, 0))
 
         right_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
-        right_header.pack(side=tk.RIGHT, padx=Spacing.XL, pady=Spacing.MD)
+        right_header.pack(side=tk.RIGHT, padx=Spacing.XXL, pady=Spacing.XL)
+
+        weekday_map = {
+            0: "周一", 1: "周二", 2: "周三", 3: "周四", 
+            4: "周五", 5: "周六", 6: "周日"
+        }
+        today = date.today()
+        weekday = weekday_map[today.weekday()]
+
+        date_frame = tk.Frame(right_header, bg=Colors.BG_CARD)
+        date_frame.pack(anchor=tk.E)
+
+        day_label = tk.Label(
+            date_frame,
+            text=f"{weekday}",
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
+            fg=Colors.ACCENT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        day_label.pack(side=tk.RIGHT, padx=(Spacing.SM, 0))
 
         date_label = tk.Label(
-            right_header,
-            text=date.today().strftime("%Y年%m月%d日  %A"),
+            date_frame,
+            text=today.strftime("%Y年%m月%d日"),
             font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
             fg=Colors.TEXT_SECONDARY,
             bg=Colors.BG_CARD
         )
-        date_label.pack(anchor=tk.E)
+        date_label.pack(side=tk.RIGHT)
 
     def _create_left_panel(self, parent):
         toolbar_frame = tk.Frame(parent, bg=Colors.BG_CARD)
@@ -167,11 +194,11 @@ class MainWindow(tk.Tk):
         toolbar_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
 
         btn_container = tk.Frame(toolbar_frame, bg=Colors.BG_CARD)
-        btn_container.pack(fill=tk.X, padx=Spacing.LG, pady=Spacing.MD)
+        btn_container.pack(fill=tk.X, padx=Spacing.XXL, pady=Spacing.XL)
 
         add_task_btn = tk.Button(
             btn_container,
-            text="  +  新建任务  ",
+            text="  ✏️  新建任务  ",
             **Styles.get_button_style(primary=True)
         )
         add_task_btn.configure(command=self._add_task)
@@ -179,7 +206,7 @@ class MainWindow(tk.Tk):
 
         add_goal_btn = tk.Button(
             btn_container,
-            text="  +  新建目标  ",
+            text="  🎯  新建目标  ",
             **Styles.get_button_style(success=True)
         )
         add_goal_btn.configure(command=self._add_goal)
@@ -202,7 +229,7 @@ class MainWindow(tk.Tk):
         style.configure('TNotebook.Tab', 
                        font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_NORMAL),
                        padding=[20, 10],
-                       background=Colors.BG_HOVER,
+                       background=Colors.BG_CARD_LIGHT,
                        foreground=Colors.TEXT_SECONDARY)
         style.map('TNotebook.Tab',
                   background=[('selected', Colors.BG_CARD)],
@@ -358,12 +385,6 @@ class MainWindow(tk.Tk):
 
     def _switch_tab(self, index: int):
         self.notebook.select(index)
-
-    def _focus_progress(self):
-        pass
-
-    def _focus_advice(self):
-        pass
 
     def _show_all_tasks(self):
         self.notebook.select(0)

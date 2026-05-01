@@ -21,26 +21,37 @@ class TodayPanel(tk.Frame):
 
     def _create_widgets(self):
         header_frame = tk.Frame(self, bg=Colors.BG_CARD)
-        header_frame.pack(fill=tk.X, pady=(Spacing.MD, Spacing.SM), padx=Spacing.XL)
+        header_frame.pack(fill=tk.X, pady=(Spacing.XL, Spacing.SM), padx=Spacing.XXL)
 
         left_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
         left_header.pack(side=tk.LEFT)
 
+        title_frame = tk.Frame(left_header, bg=Colors.BG_CARD)
+        title_frame.pack()
+
+        icon_label = tk.Label(
+            title_frame,
+            text="📋",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD
+        )
+        icon_label.pack(side=tk.LEFT, padx=(0, Spacing.SM))
+
         title_label = tk.Label(
-            left_header,
+            title_frame,
             text="今日待办",
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
             bg=Colors.BG_CARD
         )
-        title_label.pack(anchor=tk.W)
+        title_label.pack(side=tk.LEFT)
 
         right_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
         right_header.pack(side=tk.RIGHT)
 
         date_label = tk.Label(
             right_header,
-            text=date.today().strftime("%Y年%m月%d日"),
+            text=date.today().strftime("%m月%d日"),
             font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
             fg=Colors.TEXT_SECONDARY,
             bg=Colors.BG_CARD
@@ -48,7 +59,7 @@ class TodayPanel(tk.Frame):
         date_label.pack(anchor=tk.E)
 
         self.task_container = tk.Frame(self, bg=Colors.BG_CARD)
-        self.task_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.MD, pady=Spacing.SM)
+        self.task_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.XL, pady=Spacing.SM)
 
         self.refresh()
 
@@ -67,9 +78,9 @@ class TodayPanel(tk.Frame):
         has_urgent = reminder_counts["urgent"] > 0
 
         if has_overdue or has_urgent:
-            alert_frame = tk.Frame(self.task_container, bg="#fff3e0")
-            alert_frame.pack(fill=tk.X, pady=Spacing.SM, padx=Spacing.MD)
-            alert_frame.configure(highlightbackground=Colors.ACCENT_WARNING, highlightthickness=1)
+            alert_frame = tk.Frame(self.task_container, bg="#451a1a")
+            alert_frame.pack(fill=tk.X, pady=Spacing.SM)
+            alert_frame.configure(highlightbackground=Colors.ACCENT_DANGER, highlightthickness=1)
 
             alert_text = ""
             if has_overdue:
@@ -81,8 +92,8 @@ class TodayPanel(tk.Frame):
                 alert_frame,
                 text=alert_text,
                 font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
-                fg="#e65100",
-                bg="#fff3e0",
+                fg="#fecaca",
+                bg="#451a1a",
                 padx=Spacing.LG,
                 pady=Spacing.MD
             )
@@ -94,24 +105,24 @@ class TodayPanel(tk.Frame):
 
             empty_icon = tk.Label(
                 empty_frame,
-                text="🎉",
-                font=(Fonts.FAMILY, 48),
+                text="✨",
+                font=(Fonts.FAMILY, 52),
                 bg=Colors.BG_CARD
             )
             empty_icon.pack()
 
             empty_title = tk.Label(
                 empty_frame,
-                text="今日暂无待办任务",
+                text="今日状态良好",
                 font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
-                fg=Colors.TEXT_PRIMARY,
+                fg=Colors.ACCENT_SUCCESS,
                 bg=Colors.BG_CARD
             )
-            empty_title.pack(pady=(Spacing.LG, Spacing.XS))
+            empty_title.pack(pady=(Spacing.XL, Spacing.XS))
 
             empty_desc = tk.Label(
                 empty_frame,
-                text="点击「新建任务」按钮开始规划你的一天",
+                text="点击「新建任务」添加新的任务",
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
                 fg=Colors.TEXT_SECONDARY,
                 bg=Colors.BG_CARD
@@ -159,46 +170,46 @@ class TodayPanel(tk.Frame):
         is_overdue = task.status == TaskStatus.OVERDUE
         
         if is_completed:
-            card_bg = "#f8f9fa"
-            opacity_bg = Colors.TEXT_SECONDARY
+            card_bg = "#1e293b"
+            border_color = "#334155"
         elif is_urgent and not is_completed:
-            card_bg = "#fff8e1"
-            opacity_bg = Colors.TEXT_PRIMARY
+            card_bg = "#2a1a1a"
+            border_color = "#ef4444"
         elif is_overdue:
-            card_bg = "#ffebee"
-            opacity_bg = Colors.TEXT_PRIMARY
+            card_bg = "#2a1a1a"
+            border_color = "#ef4444"
         else:
-            card_bg = Colors.BG_CARD
-            opacity_bg = Colors.TEXT_PRIMARY
+            card_bg = Colors.BG_CARD_LIGHT
+            border_color = "#475569"
 
         card_frame = tk.Frame(parent, bg=card_bg)
-        card_frame.pack(fill=tk.X, pady=Spacing.SM, padx=Spacing.MD)
-        card_frame.configure(highlightbackground=Colors.BORDER_LIGHT, highlightthickness=1)
+        card_frame.pack(fill=tk.X, pady=Spacing.SM)
+        card_frame.configure(highlightbackground=border_color, highlightthickness=1)
 
         left_section = tk.Frame(card_frame, bg=card_bg)
-        left_section.pack(side=tk.LEFT, fill=tk.Y, padx=(Spacing.LG, Spacing.SM), pady=Spacing.LG)
+        left_section.pack(side=tk.LEFT, fill=tk.Y, padx=(Spacing.XXL, Spacing.MD), pady=Spacing.XXL)
 
         type_color = task.get_type_color()
-        color_bar = tk.Frame(left_section, bg=type_color, width=4, height=50)
-        color_bar.pack(side=tk.LEFT, padx=(0, Spacing.MD))
-
+        
         checkbox_var = tk.BooleanVar(value=is_completed)
         checkbox = tk.Checkbutton(
             left_section,
             variable=checkbox_var,
             bg=card_bg,
             activebackground=card_bg,
+            selectcolor=Colors.BG_CARD_LIGHT,
+            fg=Colors.TEXT_PRIMARY,
             cursor="hand2",
             command=lambda t=task, v=checkbox_var: self._toggle_task_status(t, v)
         )
         checkbox.pack(side=tk.LEFT)
 
         center_section = tk.Frame(card_frame, bg=card_bg)
-        center_section.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=Spacing.LG)
+        center_section.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, pady=Spacing.XXL)
 
         title_text = task.title
         if is_completed:
-            title_fg = Colors.TEXT_SECONDARY
+            title_fg = Colors.TEXT_MUTED
         else:
             title_fg = Colors.TEXT_PRIMARY
 
@@ -209,7 +220,7 @@ class TodayPanel(tk.Frame):
         title_label = tk.Label(
             title_frame,
             text=title_text,
-            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, title_font_weight),
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, title_font_weight),
             fg=title_fg,
             bg=card_bg,
             anchor=tk.W
@@ -227,12 +238,12 @@ class TodayPanel(tk.Frame):
             font=(Fonts.FAMILY, Fonts.SIZE_TINY, Fonts.WEIGHT_SEMIBOLD),
             fg="#ffffff",
             bg=type_color,
-            padx=Spacing.XS,
+            padx=Spacing.SM,
             pady=Spacing.XS
         )
         type_label.pack()
 
-        if task.priority.value == "高":
+        if task.priority.value == "高" and not is_completed:
             priority_chip = tk.Frame(badges_frame, bg=Colors.ACCENT_DANGER)
             priority_chip.pack(side=tk.LEFT, padx=(0, Spacing.SM))
             priority_label = tk.Label(
@@ -241,7 +252,7 @@ class TodayPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_TINY, Fonts.WEIGHT_SEMIBOLD),
                 fg="#ffffff",
                 bg=Colors.ACCENT_DANGER,
-                padx=Spacing.XS,
+                padx=Spacing.SM,
                 pady=Spacing.XS
             )
             priority_label.pack()
@@ -275,38 +286,45 @@ class TodayPanel(tk.Frame):
             progress_frame = tk.Frame(center_section, bg=card_bg)
             progress_frame.pack(fill=tk.X, pady=(Spacing.SM, 0))
 
-            progress_bar_bg = tk.Frame(progress_frame, bg=Colors.BORDER_COLOR, height=6)
+            progress_bar_bg = tk.Frame(progress_frame, bg="#1e293b", height=8)
             progress_bar_bg.pack(fill=tk.X)
 
-            progress_width = int(task.progress * 0.01)
             progress_color = Colors.get_progress_color(task.progress)
-            progress_bar = tk.Frame(progress_bar_bg, bg=progress_color, height=6)
-            progress_bar.place(x=0, y=0, relwidth=task.progress/100, height=6)
+            progress_bar = tk.Frame(progress_bar_bg, bg=progress_color, height=8)
+            progress_bar.place(x=0, y=0, relwidth=task.progress/100, height=8)
 
             progress_label = tk.Label(
                 progress_frame,
                 text=f"{task.progress:.0f}%",
                 font=(Fonts.FAMILY, Fonts.SIZE_TINY),
-                fg=Colors.TEXT_SECONDARY,
+                fg=Colors.TEXT_MUTED,
                 bg=card_bg
             )
             progress_label.pack(anchor=tk.E, pady=(Spacing.XS, 0))
 
         right_section = tk.Frame(card_frame, bg=card_bg)
-        right_section.pack(side=tk.RIGHT, padx=Spacing.LG, pady=Spacing.LG)
+        right_section.pack(side=tk.RIGHT, padx=Spacing.XXL, pady=Spacing.XXL)
 
         btn_frame = tk.Frame(right_section, bg=card_bg)
         btn_frame.pack()
 
-        if self.on_task_click:
+        if self.on_task_click and not is_completed:
             edit_btn = tk.Button(
                 btn_frame,
                 text="编辑",
-                **Styles.get_text_button_style()
+                bg=card_bg,
+                fg=Colors.ACCENT_PRIMARY,
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
+                relief=tk.FLAT,
+                bd=0,
+                padx=Spacing.LG,
+                pady=Spacing.MD,
+                cursor="hand2",
+                activebackground=Colors.BG_HOVER,
+                activeforeground=Colors.TEXT_PRIMARY,
+                command=lambda t=task: self.on_task_click(t)
             )
-            edit_btn.configure(bg=card_bg)
-            edit_btn.configure(command=lambda t=task: self.on_task_click(t))
-            edit_btn.pack(side=tk.RIGHT, padx=(Spacing.XS, 0))
+            edit_btn.pack(side=tk.RIGHT, padx=(Spacing.SM, 0))
 
         if self.on_task_delete and not is_completed:
             delete_btn = tk.Button(
@@ -317,10 +335,11 @@ class TodayPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
                 relief=tk.FLAT,
                 bd=0,
-                padx=8,
-                pady=4,
+                padx=Spacing.LG,
+                pady=Spacing.MD,
                 cursor="hand2",
                 activebackground=Colors.BG_HOVER,
+                activeforeground=Colors.ACCENT_DANGER,
                 command=lambda t=task: self.on_task_delete(t)
             )
             delete_btn.pack(side=tk.RIGHT)

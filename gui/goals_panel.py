@@ -19,19 +19,30 @@ class GoalsPanel(tk.Frame):
 
     def _create_widgets(self):
         header_frame = tk.Frame(self, bg=Colors.BG_CARD)
-        header_frame.pack(fill=tk.X, pady=(Spacing.MD, Spacing.SM), padx=Spacing.XL)
+        header_frame.pack(fill=tk.X, pady=(Spacing.XL, Spacing.SM), padx=Spacing.XXL)
 
         left_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
         left_header.pack(side=tk.LEFT)
 
+        title_frame = tk.Frame(left_header, bg=Colors.BG_CARD)
+        title_frame.pack()
+
+        icon_label = tk.Label(
+            title_frame,
+            text="🎯",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD
+        )
+        icon_label.pack(side=tk.LEFT, padx=(0, Spacing.SM))
+
         title_label = tk.Label(
-            left_header,
+            title_frame,
             text="长期目标",
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
             bg=Colors.BG_CARD
         )
-        title_label.pack(anchor=tk.W)
+        title_label.pack(side=tk.LEFT)
 
         right_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
         right_header.pack(side=tk.RIGHT)
@@ -39,7 +50,7 @@ class GoalsPanel(tk.Frame):
         active_goals = self.data_manager.get_active_goals()
         count_label = tk.Label(
             right_header,
-            text=f"共 {len(active_goals)} 个活跃目标",
+            text=f"活跃目标: {len(active_goals)}",
             font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
             fg=Colors.TEXT_SECONDARY,
             bg=Colors.BG_CARD
@@ -47,7 +58,7 @@ class GoalsPanel(tk.Frame):
         count_label.pack(anchor=tk.E)
 
         self.goals_container = tk.Frame(self, bg=Colors.BG_CARD)
-        self.goals_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.MD, pady=Spacing.SM)
+        self.goals_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.XL, pady=Spacing.SM)
 
         self.refresh()
 
@@ -65,25 +76,25 @@ class GoalsPanel(tk.Frame):
             empty_icon = tk.Label(
                 empty_frame,
                 text="🎯",
-                font=(Fonts.FAMILY, 48),
+                font=(Fonts.FAMILY, 52),
                 bg=Colors.BG_CARD
             )
             empty_icon.pack()
 
             empty_title = tk.Label(
                 empty_frame,
-                text="还没有设定长期目标",
+                text="还没有设定目标",
                 font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
-                fg=Colors.TEXT_PRIMARY,
+                fg=Colors.TEXT_SECONDARY,
                 bg=Colors.BG_CARD
             )
-            empty_title.pack(pady=(Spacing.LG, Spacing.XS))
+            empty_title.pack(pady=(Spacing.XL, Spacing.XS))
 
             empty_desc = tk.Label(
                 empty_frame,
-                text="点击「新建目标」按钮设定你的发展方向",
+                text="点击「新建目标」设定你的发展方向",
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
-                fg=Colors.TEXT_SECONDARY,
+                fg=Colors.TEXT_MUTED,
                 bg=Colors.BG_CARD
             )
             empty_desc.pack()
@@ -107,7 +118,7 @@ class GoalsPanel(tk.Frame):
 
         if active_goals:
             section_header = tk.Frame(scrollable_frame, bg=Colors.BG_CARD)
-            section_header.pack(fill=tk.X, pady=(Spacing.MD, Spacing.SM), padx=Spacing.MD)
+            section_header.pack(fill=tk.X, pady=(Spacing.MD, Spacing.SM))
             
             section_icon = tk.Label(
                 section_header,
@@ -115,7 +126,7 @@ class GoalsPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
                 bg=Colors.BG_CARD
             )
-            section_icon.pack(side=tk.LEFT, padx=(0, Spacing.XS))
+            section_icon.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
             section_label = tk.Label(
                 section_header,
@@ -132,7 +143,7 @@ class GoalsPanel(tk.Frame):
         completed_goals = [g for g in all_goals if g.status == GoalStatus.ACHIEVED]
         if completed_goals:
             section_header = tk.Frame(scrollable_frame, bg=Colors.BG_CARD)
-            section_header.pack(fill=tk.X, pady=(Spacing.LG, Spacing.SM), padx=Spacing.MD)
+            section_header.pack(fill=tk.X, pady=(Spacing.XL, Spacing.SM))
             
             section_icon = tk.Label(
                 section_header,
@@ -140,7 +151,7 @@ class GoalsPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
                 bg=Colors.BG_CARD
             )
-            section_icon.pack(side=tk.LEFT, padx=(0, Spacing.XS))
+            section_icon.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
             section_label = tk.Label(
                 section_header,
@@ -159,35 +170,35 @@ class GoalsPanel(tk.Frame):
 
     def _create_goal_card(self, parent, goal: Goal, is_completed: bool = False):
         if is_completed:
-            card_bg = "#f8f9fa"
+            card_bg = "#1e293b"
+            border_color = "#334155"
         else:
-            card_bg = Colors.BG_CARD
+            card_bg = Colors.BG_CARD_LIGHT
+            border_color = "#475569"
 
         card_frame = tk.Frame(parent, bg=card_bg)
-        card_frame.pack(fill=tk.X, pady=Spacing.SM, padx=Spacing.MD)
-        card_frame.configure(highlightbackground=Colors.BORDER_LIGHT, highlightthickness=1)
+        card_frame.pack(fill=tk.X, pady=Spacing.SM)
+        card_frame.configure(highlightbackground=border_color, highlightthickness=1)
 
         header_frame = tk.Frame(card_frame, bg=card_bg)
-        header_frame.pack(fill=tk.X, padx=Spacing.LG, pady=(Spacing.LG, Spacing.SM))
+        header_frame.pack(fill=tk.X, padx=Spacing.XXL, pady=(Spacing.XXL, Spacing.MD))
 
         left_header = tk.Frame(header_frame, bg=card_bg)
         left_header.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         type_color = goal.get_type_color()
-        color_bar = tk.Frame(left_header, bg=type_color, width=4, height=24)
-        color_bar.pack(side=tk.LEFT, padx=(0, Spacing.MD))
+
+        title_frame = tk.Frame(left_header, bg=card_bg)
+        title_frame.pack(fill=tk.X)
 
         title_text = goal.name
         if is_completed:
-            title_fg = Colors.TEXT_SECONDARY
+            title_fg = Colors.TEXT_MUTED
         else:
             title_fg = Colors.TEXT_PRIMARY
 
-        name_frame = tk.Frame(left_header, bg=card_bg)
-        name_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
         name_label = tk.Label(
-            name_frame,
+            title_frame,
             text=title_text,
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
             fg=title_fg,
@@ -196,8 +207,8 @@ class GoalsPanel(tk.Frame):
         )
         name_label.pack(fill=tk.X)
 
-        badges_frame = tk.Frame(name_frame, bg=card_bg)
-        badges_frame.pack(fill=tk.X, pady=(Spacing.XS, 0))
+        badges_frame = tk.Frame(left_header, bg=card_bg)
+        badges_frame.pack(fill=tk.X, pady=(Spacing.SM, 0))
 
         type_chip = tk.Frame(badges_frame, bg=type_color)
         type_chip.pack(side=tk.LEFT, padx=(0, Spacing.SM))
@@ -207,7 +218,7 @@ class GoalsPanel(tk.Frame):
             font=(Fonts.FAMILY, Fonts.SIZE_TINY, Fonts.WEIGHT_SEMIBOLD),
             fg="#ffffff",
             bg=type_color,
-            padx=Spacing.XS,
+            padx=Spacing.SM,
             pady=Spacing.XS
         )
         type_label.pack()
@@ -221,7 +232,7 @@ class GoalsPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_TINY, Fonts.WEIGHT_SEMIBOLD),
                 fg="#ffffff",
                 bg=Colors.ACCENT_DANGER,
-                padx=Spacing.XS,
+                padx=Spacing.SM,
                 pady=Spacing.XS
             )
             priority_label.pack()
@@ -236,11 +247,19 @@ class GoalsPanel(tk.Frame):
             edit_btn = tk.Button(
                 btn_frame,
                 text="编辑",
-                **Styles.get_text_button_style()
+                bg=card_bg,
+                fg=Colors.ACCENT_PRIMARY,
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
+                relief=tk.FLAT,
+                bd=0,
+                padx=Spacing.LG,
+                pady=Spacing.MD,
+                cursor="hand2",
+                activebackground=Colors.BG_HOVER,
+                activeforeground=Colors.TEXT_PRIMARY,
+                command=lambda g=goal: self.on_goal_click(g)
             )
-            edit_btn.configure(bg=card_bg)
-            edit_btn.configure(command=lambda g=goal: self.on_goal_click(g))
-            edit_btn.pack(side=tk.RIGHT, padx=(Spacing.XS, 0))
+            edit_btn.pack(side=tk.RIGHT, padx=(Spacing.SM, 0))
 
         if self.on_goal_delete and not is_completed:
             delete_btn = tk.Button(
@@ -251,18 +270,19 @@ class GoalsPanel(tk.Frame):
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
                 relief=tk.FLAT,
                 bd=0,
-                padx=8,
-                pady=4,
+                padx=Spacing.LG,
+                pady=Spacing.MD,
                 cursor="hand2",
                 activebackground=Colors.BG_HOVER,
+                activeforeground=Colors.ACCENT_DANGER,
                 command=lambda g=goal: self.on_goal_delete(g)
             )
             delete_btn.pack(side=tk.RIGHT)
 
         progress_frame = tk.Frame(card_frame, bg=card_bg)
-        progress_frame.pack(fill=tk.X, padx=Spacing.LG, pady=(Spacing.SM, Spacing.LG))
+        progress_frame.pack(fill=tk.X, padx=Spacing.XXL, pady=(Spacing.MD, Spacing.XXL))
 
-        progress_bar_bg = tk.Frame(progress_frame, bg=Colors.BORDER_COLOR, height=12)
+        progress_bar_bg = tk.Frame(progress_frame, bg="#1e293b", height=12)
         progress_bar_bg.pack(fill=tk.X)
 
         progress_color = Colors.get_progress_color(goal.progress)

@@ -17,19 +17,30 @@ class AdvicePanel(tk.Frame):
 
     def _create_widgets(self):
         header_frame = tk.Frame(self, bg=Colors.BG_CARD)
-        header_frame.pack(fill=tk.X, pady=(Spacing.MD, Spacing.SM), padx=Spacing.XL)
+        header_frame.pack(fill=tk.X, pady=(Spacing.XL, Spacing.SM), padx=Spacing.XXL)
+
+        title_frame = tk.Frame(header_frame, bg=Colors.BG_CARD)
+        title_frame.pack()
+
+        icon_label = tk.Label(
+            title_frame,
+            text="💡",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD
+        )
+        icon_label.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
         title_label = tk.Label(
-            header_frame,
+            title_frame,
             text="规划建议",
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
             bg=Colors.BG_CARD
         )
-        title_label.pack(anchor=tk.W)
+        title_label.pack(side=tk.LEFT)
 
         self.advice_container = tk.Frame(self, bg=Colors.BG_CARD)
-        self.advice_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.MD, pady=Spacing.SM)
+        self.advice_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.XL, pady=Spacing.SM)
 
         self.refresh()
 
@@ -49,7 +60,7 @@ class AdvicePanel(tk.Frame):
 
             empty_icon = tk.Label(
                 empty_frame,
-                text="✅",
+                text="✨",
                 font=(Fonts.FAMILY, 48),
                 bg=Colors.BG_CARD
             )
@@ -62,7 +73,7 @@ class AdvicePanel(tk.Frame):
                 fg=Colors.ACCENT_SUCCESS,
                 bg=Colors.BG_CARD
             )
-            empty_title.pack(pady=(Spacing.LG, Spacing.XS))
+            empty_title.pack(pady=(Spacing.XL, Spacing.XS))
 
             empty_desc = tk.Label(
                 empty_frame,
@@ -91,36 +102,35 @@ class AdvicePanel(tk.Frame):
         canvas.configure(yscrollcommand=scrollbar.set)
 
         icon_map = {
-            "基础建议": ("📋", Colors.ACCENT_PRIMARY),
-            "目标相关建议": ("🎯", Colors.ACCENT_SUCCESS),
-            "任务建议": ("📝", Colors.ACCENT_WARNING),
-            "目标进度建议": ("📊", Colors.ACCENT_INFO),
-            "时间管理建议": ("⏰", Colors.ACCENT_PURPLE)
+            "基础建议": ("📋", Colors.ACCENT_PRIMARY, "#0f1a2f"),
+            "目标相关建议": ("🎯", Colors.ACCENT_SUCCESS, "#0f2f1a"),
+            "任务建议": ("📝", Colors.ACCENT_WARNING, "#2f1f0a"),
+            "目标进度建议": ("📊", Colors.ACCENT_PURPLE, "#1f0a2f"),
+            "时间管理建议": ("⏰", Colors.ACCENT_CYAN, "#0a1f2f")
         }
 
         for category, advice_list in advice_dict.items():
-            icon, color = icon_map.get(category, ("💡", Colors.TEXT_PRIMARY))
-            self._create_advice_section(scrollable_frame, category, advice_list, icon, color)
+            icon, color, bg_color = icon_map.get(category, ("💡", Colors.ACCENT_PRIMARY, "#0f1a2f"))
+            self._create_advice_section(scrollable_frame, category, advice_list, icon, color, bg_color)
 
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-    def _create_advice_section(self, parent, category: str, advice_list: List[str], icon: str, color: str):
+    def _create_advice_section(self, parent, category: str, advice_list: List[str], icon: str, color: str, bg_color: str):
         section_frame = tk.Frame(parent, bg=Colors.BG_CARD)
-        section_frame.pack(fill=tk.X, pady=Spacing.SM, padx=Spacing.SM)
+        section_frame.pack(fill=tk.X, pady=Spacing.SM)
 
-        header_card = tk.Frame(section_frame, bg=Colors.BG_CARD)
+        header_card = tk.Frame(section_frame, bg=Colors.BG_CARD_LIGHT)
         header_card.pack(fill=tk.X)
-        header_card.configure(highlightbackground=Colors.BORDER_LIGHT, highlightthickness=1)
 
-        header = tk.Frame(header_card, bg=Colors.BG_CARD)
+        header = tk.Frame(header_card, bg=Colors.BG_CARD_LIGHT)
         header.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
 
         icon_label = tk.Label(
             header,
             text=icon,
-            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
-            bg=Colors.BG_CARD
+            font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
+            bg=Colors.BG_CARD_LIGHT
         )
         icon_label.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
@@ -129,27 +139,27 @@ class AdvicePanel(tk.Frame):
             text=category,
             font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
             fg=color,
-            bg=Colors.BG_CARD
+            bg=Colors.BG_CARD_LIGHT
         )
         title_label.pack(side=tk.LEFT)
 
         count_label = tk.Label(
             header,
-            text=f"{len(advice_list)} 条建议",
+            text=f"{len(advice_list)} 条",
             font=(Fonts.FAMILY, Fonts.SIZE_TINY),
-            fg=Colors.TEXT_SECONDARY,
-            bg=Colors.BG_CARD
+            fg=Colors.TEXT_MUTED,
+            bg=Colors.BG_CARD_LIGHT
         )
         count_label.pack(side=tk.RIGHT)
 
         for i, advice in enumerate(advice_list, 1):
-            advice_card = tk.Frame(section_frame, bg=Colors.BG_HOVER)
+            advice_card = tk.Frame(section_frame, bg=bg_color)
             advice_card.pack(fill=tk.X, pady=(Spacing.XS, 0), padx=Spacing.MD)
 
-            inner_frame = tk.Frame(advice_card, bg=Colors.BG_HOVER)
+            inner_frame = tk.Frame(advice_card, bg=bg_color)
             inner_frame.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
 
-            number_frame = tk.Frame(inner_frame, bg=color, width=20, height=20)
+            number_frame = tk.Frame(inner_frame, bg=color, width=22, height=22)
             number_frame.pack(side=tk.LEFT, padx=(0, Spacing.MD))
             number_frame.pack_propagate(False)
 
@@ -162,16 +172,16 @@ class AdvicePanel(tk.Frame):
             )
             number_label.pack(expand=True)
 
-            text_frame = tk.Frame(inner_frame, bg=Colors.BG_HOVER)
+            text_frame = tk.Frame(inner_frame, bg=bg_color)
             text_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
             advice_label = tk.Label(
                 text_frame,
                 text=advice,
-                font=(Fonts.FAMILY, Fonts.SIZE_NORMAL),
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
                 fg=Colors.TEXT_PRIMARY,
-                bg=Colors.BG_HOVER,
-                wraplength=300,
+                bg=bg_color,
+                wraplength=280,
                 justify=tk.LEFT
             )
             advice_label.pack(anchor=tk.W)
