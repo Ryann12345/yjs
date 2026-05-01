@@ -1,1 +1,10 @@
-null
+{
+  "name": null,
+  "major": "计算机",
+  "grade": "研二",
+  "research_direction": null,
+  "target": "就业",
+  "custom_target": null,
+  "created_date": "2026-05-01",
+  "updated_date": "2026-05-01"
+}
