@@ -7,5 +7,7 @@ from .timeline_manager import TimelineManager
 from .reminder_manager import ReminderManager
 from .progress_calculator import ProgressCalculator
 from .plan_advisor import PlanAdvisor
+from .advice_manager import AdviceManager, Advices, AdviceCategory
+from .file_manager import FileManager
 
-__all__ = ['TimelineManager', 'ReminderManager', 'ProgressCalculator', 'PlanAdvisor']
+__all__ = ['TimelineManager', 'ReminderManager', 'ProgressCalculator', 'PlanAdvisor', 'AdviceManager', 'Advices', 'AdviceCategory', 'FileManager']

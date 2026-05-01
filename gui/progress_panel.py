@@ -1,36 +1,45 @@
 import tkinter as tk
 from tkinter import ttk
+from typing import Optional, Callable, List, Tuple
 from datetime import date, timedelta
-from typing import Dict, Optional
 
-from models import Task, TaskType, TaskStatus, Goal, GoalStatus
-from gui.styles import Colors, Fonts, Styles
-from logic import ProgressCalculator
+from gui.styles import Colors, Fonts, Spacing, Styles
+from models import Goal, GoalStatus, Task, TaskStatus
 
 
 class ProgressPanel(tk.Frame):
     def __init__(self, parent, data_manager):
         super().__init__(parent, bg=Colors.BG_CARD)
         self.data_manager = data_manager
-        self.progress_calculator = ProgressCalculator()
         
         self._create_widgets()
 
     def _create_widgets(self):
         header_frame = tk.Frame(self, bg=Colors.BG_CARD)
-        header_frame.pack(fill=tk.X, pady=(10, 5), padx=15)
+        header_frame.pack(fill=tk.X, pady=(Spacing.XL, Spacing.LG), padx=Spacing.XXL)
+
+        title_frame = tk.Frame(header_frame, bg=Colors.BG_CARD)
+        title_frame.pack()
+
+        icon_label = tk.Label(
+            title_frame,
+            text="📊",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD
+        )
+        icon_label.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
         title_label = tk.Label(
-            header_frame,
-            text="进度概览",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
+            title_frame,
+            text="进度统计",
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
             bg=Colors.BG_CARD
         )
         title_label.pack(side=tk.LEFT)
 
         self.progress_container = tk.Frame(self, bg=Colors.BG_CARD)
-        self.progress_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+        self.progress_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.XL, pady=Spacing.SM)
 
         self.refresh()
 
@@ -38,152 +47,238 @@ class ProgressPanel(tk.Frame):
         for widget in self.progress_container.winfo_children():
             widget.destroy()
 
-        tasks = self.data_manager.get_all_tasks()
-        goals = self.data_manager.get_all_goals()
+        all_goals = self.data_manager.get_all_goals()
+        all_tasks = self.data_manager.get_all_tasks()
 
-        overall = self.progress_calculator.calculate_overall_progress(tasks, goals)
-        task_progress = overall["task_progress"]
-        goal_progress = overall["goal_progress"]
+        total_goals = len(all_goals)
+        active_goals = len(self.data_manager.get_active_goals())
+        completed_goals = len([g for g in all_goals if g.status == GoalStatus.ACHIEVED])
+        goal_completion_rate = self.data_manager.get_goals_progress()
 
-        main_frame = tk.Frame(self.progress_container, bg=Colors.BG_CARD)
-        main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        total_tasks = len(all_tasks)
+        pending_tasks = len([t for t in all_tasks if t.status == TaskStatus.PENDING])
+        in_progress_tasks = len([t for t in all_tasks if t.status == TaskStatus.IN_PROGRESS])
+        completed_tasks = len([t for t in all_tasks if t.status == TaskStatus.COMPLETED])
+        overdue_tasks = len([t for t in all_tasks if t.status == TaskStatus.OVERDUE])
+        task_completion_rate = self.data_manager.get_overall_progress()
 
-        overall_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
-        overall_frame.pack(fill=tk.X, pady=(0, 20))
+        stats_frame = tk.Frame(self.progress_container, bg=Colors.BG_CARD)
+        stats_frame.pack(fill=tk.X, pady=(0, Spacing.LG))
 
-        self._create_overall_progress(overall_frame, overall["overall"])
+        goal_stats_bg = tk.Frame(stats_frame, bg=Colors.BG_CARD_LIGHT)
+        goal_stats_bg.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, Spacing.SM), pady=(0, Spacing.SM))
 
-        stats_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
-        stats_frame.pack(fill=tk.X, pady=(0, 20))
+        goal_stats_frame = tk.Frame(goal_stats_bg, bg=Colors.BG_CARD_LIGHT)
+        goal_stats_frame.pack(fill=tk.BOTH, expand=True, padx=Spacing.XXL, pady=Spacing.XXL)
 
-        self._create_task_stats(stats_frame, task_progress)
+        goal_title_frame = tk.Frame(goal_stats_frame, bg=Colors.BG_CARD_LIGHT)
+        goal_title_frame.pack(fill=tk.X)
 
-        if goals:
-            goals_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
-            goals_frame.pack(fill=tk.X)
+        goal_icon = tk.Label(
+            goal_title_frame,
+            text="🎯",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD_LIGHT
+        )
+        goal_icon.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
-            self._create_goal_stats(goals_frame, goal_progress, len(goals))
-
-    def _create_overall_progress(self, parent, overall_progress: float):
-        frame = tk.Frame(parent, bg=Colors.BG_CARD)
-        frame.pack(fill=tk.X)
-
-        label_frame = tk.Frame(frame, bg=Colors.BG_CARD)
-        label_frame.pack(fill=tk.X)
-
-        tk.Label(
-            label_frame,
-            text="整体进度",
-            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        ).pack(side=tk.LEFT)
-
-        tk.Label(
-            label_frame,
-            text=f"{overall_progress:.1f}%",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.get_progress_color(overall_progress),
-            bg=Colors.BG_CARD
-        ).pack(side=tk.RIGHT)
-
-        bar_bg = tk.Frame(frame, bg=Colors.BORDER_COLOR, height=15)
-        bar_bg.pack(fill=tk.X, pady=(10, 0))
-
-        bar_color = Colors.get_progress_color(overall_progress)
-        bar = tk.Frame(bar_bg, bg=bar_color, height=15)
-        bar.place(x=0, y=0, relwidth=overall_progress/100, height=15)
-
-    def _create_task_stats(self, parent, task_progress: Dict):
-        frame = tk.Frame(parent, bg=Colors.BG_CARD)
-        frame.pack(fill=tk.X)
-
-        tk.Label(
-            frame,
-            text="任务统计",
-            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        ).pack(anchor=tk.W, pady=(0, 10))
-
-        stats_row = tk.Frame(frame, bg=Colors.BG_CARD)
-        stats_row.pack(fill=tk.X)
-
-        total_count = task_progress.get("total_count", 0)
-        completed_count = task_progress.get("completed_count", 0)
-        in_progress_count = task_progress.get("in_progress_count", 0)
-        overdue_count = task_progress.get("overdue_count", 0)
-
-        stats = [
-            ("总计", total_count, Colors.TEXT_PRIMARY),
-            ("已完成", completed_count, Colors.ACCENT_SUCCESS),
-            ("进行中", in_progress_count, Colors.ACCENT_WARNING),
-            ("已逾期", overdue_count, Colors.ACCENT_DANGER)
-        ]
-
-        for label_text, count, color in stats:
-            stat_frame = tk.Frame(stats_row, bg=Colors.BG_CARD)
-            stat_frame.pack(side=tk.LEFT, expand=True)
-
-            count_label = tk.Label(
-                stat_frame,
-                text=str(count),
-                font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-                fg=color,
-                bg=Colors.BG_CARD
-            )
-            count_label.pack()
-
-            text_label = tk.Label(
-                stat_frame,
-                text=label_text,
-                font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
-                fg=Colors.TEXT_SECONDARY,
-                bg=Colors.BG_CARD
-            )
-            text_label.pack()
-
-    def _create_goal_stats(self, parent, goal_progress: Dict, total_goals: int):
-        frame = tk.Frame(parent, bg=Colors.BG_CARD)
-        frame.pack(fill=tk.X)
-
-        tk.Label(
-            frame,
+        goal_section_label = tk.Label(
+            goal_title_frame,
             text="目标统计",
-            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        ).pack(anchor=tk.W, pady=(0, 10))
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
+            fg=Colors.ACCENT_PRIMARY,
+            bg=Colors.BG_CARD_LIGHT
+        )
+        goal_section_label.pack(side=tk.LEFT)
 
-        stats_row = tk.Frame(frame, bg=Colors.BG_CARD)
-        stats_row.pack(fill=tk.X)
+        goal_grid = tk.Frame(goal_stats_frame, bg=Colors.BG_CARD_LIGHT)
+        goal_grid.pack(fill=tk.X, pady=(Spacing.MD, 0))
 
-        active_count = goal_progress.get("active_count", 0)
-        avg_progress = goal_progress.get("average", 0)
-
-        stats = [
-            ("活跃目标", active_count, Colors.TEXT_PRIMARY),
-            ("平均进度", f"{avg_progress:.0f}%", Colors.get_progress_color(avg_progress))
+        goal_numbers = [
+            (f"{active_goals}", "活跃目标", Colors.ACCENT_PRIMARY),
+            (f"{completed_goals}", "已达成", Colors.ACCENT_SUCCESS),
+            (f"{goal_completion_rate:.0f}%", "完成率", Colors.ACCENT_WARNING),
         ]
 
-        for label_text, count, color in stats:
-            stat_frame = tk.Frame(stats_row, bg=Colors.BG_CARD)
-            stat_frame.pack(side=tk.LEFT, expand=True)
+        for i, (value, label, color) in enumerate(goal_numbers):
+            stat_frame = tk.Frame(goal_grid, bg=Colors.BG_CARD_LIGHT)
+            stat_frame.grid(row=0, column=i, sticky="nsew", padx=(0, Spacing.XXL if i < len(goal_numbers)-1 else 0))
 
-            count_label = tk.Label(
+            value_label = tk.Label(
                 stat_frame,
-                text=str(count),
-                font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
+                text=value,
+                font=(Fonts.FAMILY, Fonts.SIZE_LARGE, Fonts.WEIGHT_BOLD),
                 fg=color,
-                bg=Colors.BG_CARD
+                bg=Colors.BG_CARD_LIGHT
             )
-            count_label.pack()
+            value_label.pack(anchor=tk.W)
 
-            text_label = tk.Label(
+            desc_label = tk.Label(
                 stat_frame,
-                text=label_text,
+                text=label,
                 font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
                 fg=Colors.TEXT_SECONDARY,
+                bg=Colors.BG_CARD_LIGHT
+            )
+            desc_label.pack(anchor=tk.W)
+
+        for i in range(len(goal_numbers)):
+            goal_grid.columnconfigure(i, weight=1)
+
+        task_stats_bg = tk.Frame(stats_frame, bg=Colors.BG_CARD_LIGHT)
+        task_stats_bg.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(Spacing.SM, 0), pady=(0, Spacing.SM))
+
+        task_stats_frame = tk.Frame(task_stats_bg, bg=Colors.BG_CARD_LIGHT)
+        task_stats_frame.pack(fill=tk.BOTH, expand=True, padx=Spacing.XXL, pady=Spacing.XXL)
+
+        task_title_frame = tk.Frame(task_stats_frame, bg=Colors.BG_CARD_LIGHT)
+        task_title_frame.pack(fill=tk.X)
+
+        task_icon = tk.Label(
+            task_title_frame,
+            text="📋",
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD_LIGHT
+        )
+        task_icon.pack(side=tk.LEFT, padx=(0, Spacing.SM))
+
+        task_section_label = tk.Label(
+            task_title_frame,
+            text="任务统计",
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
+            fg=Colors.ACCENT_SUCCESS,
+            bg=Colors.BG_CARD_LIGHT
+        )
+        task_section_label.pack(side=tk.LEFT)
+
+        task_grid = tk.Frame(task_stats_frame, bg=Colors.BG_CARD_LIGHT)
+        task_grid.pack(fill=tk.X, pady=(Spacing.MD, 0))
+
+        task_numbers = [
+            (f"{in_progress_tasks + pending_tasks}", "待完成", Colors.ACCENT_WARNING),
+            (f"{completed_tasks}", "已完成", Colors.ACCENT_SUCCESS),
+            (f"{task_completion_rate:.0f}%", "完成率", Colors.ACCENT_PRIMARY),
+        ]
+
+        for i, (value, label, color) in enumerate(task_numbers):
+            stat_frame = tk.Frame(task_grid, bg=Colors.BG_CARD_LIGHT)
+            stat_frame.grid(row=0, column=i, sticky="nsew", padx=(0, Spacing.XXL if i < len(task_numbers)-1 else 0))
+
+            value_label = tk.Label(
+                stat_frame,
+                text=value,
+                font=(Fonts.FAMILY, Fonts.SIZE_LARGE, Fonts.WEIGHT_BOLD),
+                fg=color,
+                bg=Colors.BG_CARD_LIGHT
+            )
+            value_label.pack(anchor=tk.W)
+
+            desc_label = tk.Label(
+                stat_frame,
+                text=label,
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
+                fg=Colors.TEXT_SECONDARY,
+                bg=Colors.BG_CARD_LIGHT
+            )
+            desc_label.pack(anchor=tk.W)
+
+        for i in range(len(task_numbers)):
+            task_grid.columnconfigure(i, weight=1)
+
+        if overdue_tasks > 0:
+            alert_frame = tk.Frame(self.progress_container, bg="#fef2f2")
+            alert_frame.pack(fill=tk.X, pady=Spacing.SM)
+            alert_frame.configure(highlightbackground=Colors.ACCENT_DANGER, highlightthickness=1)
+
+            alert_label = tk.Label(
+                alert_frame,
+                text=f"⚠️ 有 {overdue_tasks} 个任务已逾期，请尽快处理",
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
+                fg="#991b1b",
+                bg="#fef2f2",
+                padx=Spacing.LG,
+                pady=Spacing.MD
+            )
+            alert_label.pack(fill=tk.X)
+
+        if active_goals > 0:
+            goal_progress_frame = tk.Frame(self.progress_container, bg=Colors.BG_CARD)
+            goal_progress_frame.pack(fill=tk.X, pady=Spacing.MD)
+
+            section_header = tk.Frame(goal_progress_frame, bg=Colors.BG_CARD)
+            section_header.pack(fill=tk.X, pady=(0, Spacing.SM))
+
+            section_icon = tk.Label(
+                section_header,
+                text="📌",
+                font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
                 bg=Colors.BG_CARD
             )
-            text_label.pack()
+            section_icon.pack(side=tk.LEFT, padx=(0, Spacing.SM))
+
+            section_label = tk.Label(
+                section_header,
+                text="活跃目标进度",
+                font=(Fonts.FAMILY_TITLE, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_BOLD),
+                fg=Colors.TEXT_PRIMARY,
+                bg=Colors.BG_CARD
+            )
+            section_label.pack(side=tk.LEFT)
+
+            for goal in self.data_manager.get_active_goals():
+                goal_card = tk.Frame(goal_progress_frame, bg=Colors.BG_CARD)
+                goal_card.pack(fill=tk.X, pady=Spacing.SM)
+                goal_card.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+                goal_inner = tk.Frame(goal_card, bg=Colors.BG_CARD)
+                goal_inner.pack(fill=tk.X, padx=Spacing.XL, pady=Spacing.LG)
+
+                goal_name_label = tk.Label(
+                    goal_inner,
+                    text=goal.name,
+                    font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_SEMIBOLD),
+                    fg=Colors.TEXT_PRIMARY,
+                    bg=Colors.BG_CARD
+                )
+                goal_name_label.pack(anchor=tk.W)
+
+                progress_bg = tk.Frame(goal_inner, bg=Colors.BG_CARD_LIGHT, height=10)
+                progress_bg.pack(fill=tk.X, pady=(Spacing.SM, 0))
+
+                progress_color = Colors.get_progress_color(goal.progress)
+                progress_bar = tk.Frame(progress_bg, bg=progress_color, height=10)
+                progress_bar.place(x=0, y=0, relwidth=goal.progress/100, height=10)
+
+                progress_text_frame = tk.Frame(goal_inner, bg=Colors.BG_CARD)
+                progress_text_frame.pack(fill=tk.X, pady=(Spacing.XS, 0))
+
+                progress_label = tk.Label(
+                    progress_text_frame,
+                    text=f"{goal.progress:.0f}%",
+                    font=(Fonts.FAMILY, Fonts.SIZE_SMALL, Fonts.WEIGHT_SEMIBOLD),
+                    fg=progress_color,
+                    bg=Colors.BG_CARD
+                )
+                progress_label.pack(side=tk.LEFT)
+
+                if goal.target_date:
+                    days_remaining = goal.get_days_remaining()
+                    if days_remaining is not None:
+                        if days_remaining < 0:
+                            date_text = f"已逾期 {abs(days_remaining)} 天"
+                            date_fg = Colors.ACCENT_DANGER
+                        elif days_remaining == 0:
+                            date_text = "今天截止"
+                            date_fg = Colors.ACCENT_WARNING
+                        else:
+                            date_text = f"剩余 {days_remaining} 天"
+                            date_fg = Colors.TEXT_SECONDARY
+
+                        date_label = tk.Label(
+                            progress_text_frame,
+                            text=date_text,
+                            font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
+                            fg=date_fg,
+                            bg=Colors.BG_CARD
+                        )
+                        date_label.pack(side=tk.RIGHT)

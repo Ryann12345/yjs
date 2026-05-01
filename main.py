@@ -19,10 +19,12 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from gui import MainWindow
+from storage import DataManager
 
 
 def main():
-    app = MainWindow()
+    data_manager = DataManager()
+    app = MainWindow(data_manager)
     app.run()
 
 

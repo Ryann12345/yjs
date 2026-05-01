@@ -1,204 +1,384 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from datetime import date, datetime
-from typing import Optional, List
+from datetime import date, timedelta
+from typing import Optional, Callable
 
-from models import Goal, GoalType, GoalStatus
-from gui.styles import Colors, Fonts, Styles
+from models import Goal, GoalStatus, GoalType, Priority
+from gui.styles import Colors, Fonts, Spacing, Styles
 
 
-class GoalDialog(tk.Toplevel):
-    def __init__(self, parent, goal: Optional[Goal] = None, on_save=None):
-        super().__init__(parent)
+class GoalDialog:
+    def __init__(self, parent, data_manager, goal: Optional[Goal] = None, 
+                 on_save: Callable[[Goal], None] = None, 
+                 on_delete: Callable[[Goal], None] = None):
+        self.parent = parent
+        self.data_manager = data_manager
         self.goal = goal
         self.on_save = on_save
+        self.on_delete = on_delete
         self.result = None
-
-        self.title("添加目标" if goal is None else "编辑目标")
-        self.geometry("500x500")
-        self.resizable(False, False)
-        self.configure(bg=Colors.BG_MAIN)
-
-        self.transient(parent)
-        self.grab_set()
-
+        
+        self.dialog = tk.Toplevel(parent)
+        self.dialog.title("编辑目标" if goal else "新建目标")
+        self.dialog.transient(parent)
+        self.dialog.grab_set()
+        
+        screen_width = parent.winfo_screenwidth()
+        screen_height = parent.winfo_screenheight()
+        dialog_width = 520
+        dialog_height = 640
+        x = (screen_width - dialog_width) // 2
+        y = (screen_height - dialog_height) // 2
+        self.dialog.geometry(f"{dialog_width}x{dialog_height}+{x}+{y}")
+        self.dialog.resizable(False, False)
+        self.dialog.configure(bg=Colors.BG_CARD)
+        
         self._create_widgets()
-        if self.goal:
+        
+        if goal:
             self._load_goal_data()
-
-        self.center_window()
-
-    def center_window(self):
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f'{width}x{height}+{x}+{y}')
+        
+        self.dialog.wait_window(self.dialog)
 
     def _create_widgets(self):
-        main_frame = tk.Frame(self, bg=Colors.BG_MAIN, padx=30, pady=25)
-        main_frame.pack(fill=tk.BOTH, expand=True)
+        main_frame = tk.Frame(self.dialog, bg=Colors.BG_CARD)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=Spacing.XXL, pady=Spacing.XL)
+
+        header_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
+        header_frame.pack(fill=tk.X, pady=(0, Spacing.LG))
 
         title_label = tk.Label(
-            main_frame,
-            text="添加新目标" if self.goal is None else "编辑目标",
-            font=(Fonts.FAMILY, 16, Fonts.WEIGHT_BOLD),
+            header_frame,
+            text="编辑目标" if self.goal else "新建目标",
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_LARGE, Fonts.WEIGHT_BOLD),
             fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_MAIN
+            bg=Colors.BG_CARD
         )
-        title_label.pack(pady=(0, 20), anchor=tk.W)
+        title_label.pack(anchor=tk.W)
 
-        form_frame = tk.Frame(main_frame, bg=Colors.BG_MAIN)
-        form_frame.pack(fill=tk.X)
+        content_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
+        content_frame.pack(fill=tk.BOTH, expand=True)
 
-        tk.Label(form_frame, text="目标名称：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=0, column=0, sticky=tk.W, pady=8)
-        self.name_entry = tk.Entry(form_frame, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=35)
-        self.name_entry.grid(row=0, column=1, sticky=tk.EW, pady=8, padx=(10, 0))
+        name_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+        name_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
 
-        tk.Label(form_frame, text="目标类型：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=1, column=0, sticky=tk.W, pady=8)
-        type_values = [t.value for t in GoalType]
-        self.type_combo = ttk.Combobox(form_frame, values=type_values, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=33, state="readonly")
-        self.type_combo.set(GoalType.OTHER.value)
-        self.type_combo.grid(row=1, column=1, sticky=tk.EW, pady=8, padx=(10, 0))
+        name_label = tk.Label(
+            name_frame,
+            text="目标名称",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        name_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
 
-        tk.Label(form_frame, text="优先级：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=2, column=0, sticky=tk.W, pady=8)
-        priority_values = ["高", "中", "低"]
-        self.priority_combo = ttk.Combobox(form_frame, values=priority_values, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=33, state="readonly")
-        self.priority_combo.set("中")
-        self.priority_combo.grid(row=2, column=1, sticky=tk.EW, pady=8, padx=(10, 0))
-
-        tk.Label(form_frame, text="目标日期：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=3, column=0, sticky=tk.W, pady=8)
-        date_frame = tk.Frame(form_frame, bg=Colors.BG_MAIN)
-        date_frame.grid(row=3, column=1, sticky=tk.W, pady=8, padx=(10, 0))
-        self.target_date_var = tk.StringVar(value="")
-        self.target_date_entry = tk.Entry(date_frame, textvariable=self.target_date_var, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=15)
-        self.target_date_entry.pack(side=tk.LEFT)
-        tk.Label(date_frame, text=" (YYYY-MM-DD，可选)", bg=Colors.BG_MAIN, fg=Colors.TEXT_SECONDARY, font=(Fonts.FAMILY, Fonts.SIZE_SMALL)).pack(side=tk.LEFT)
-
-        tk.Label(form_frame, text="状态：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=4, column=0, sticky=tk.W, pady=8)
-        status_values = [s.value for s in GoalStatus]
-        self.status_combo = ttk.Combobox(form_frame, values=status_values, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=33, state="readonly")
-        self.status_combo.set(GoalStatus.NOT_STARTED.value)
-        self.status_combo.grid(row=4, column=1, sticky=tk.EW, pady=8, padx=(10, 0))
-
-        tk.Label(form_frame, text="进度(%)：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=5, column=0, sticky=tk.W, pady=8)
-        self.progress_var = tk.StringVar(value="0")
-        self.progress_spinbox = tk.Spinbox(form_frame, from_=0, to=100, textvariable=self.progress_var, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=10)
-        self.progress_spinbox.grid(row=5, column=1, sticky=tk.W, pady=8, padx=(10, 0))
-
-        tk.Label(form_frame, text="描述：", bg=Colors.BG_MAIN, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL)).grid(row=6, column=0, sticky=tk.NW, pady=8)
-        self.desc_text = tk.Text(form_frame, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL), width=35, height=4, wrap=tk.WORD)
-        self.desc_text.grid(row=6, column=1, sticky=tk.EW, pady=8, padx=(10, 0))
-
-        form_frame.columnconfigure(1, weight=1)
-
-        button_frame = tk.Frame(main_frame, bg=Colors.BG_MAIN)
-        button_frame.pack(fill=tk.X, pady=(30, 0))
-
-        save_btn = tk.Button(
-            button_frame,
-            text="保存",
-            bg=Colors.ACCENT_PRIMARY,
-            fg="#ffffff",
-            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_BOLD),
+        self.name_entry = tk.Entry(
+            name_frame,
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD_LIGHT,
+            fg=Colors.TEXT_PRIMARY,
+            insertbackground=Colors.TEXT_PRIMARY,
             relief=tk.FLAT,
-            padx=25,
-            pady=10,
-            cursor="hand2",
-            command=self._save
+            highlightthickness=1,
+            highlightbackground=Colors.BORDER_COLOR,
+            highlightcolor=Colors.ACCENT_PRIMARY
         )
-        save_btn.pack(side=tk.RIGHT)
+        self.name_entry.pack(fill=tk.X, ipady=Spacing.MD)
+
+        type_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+        type_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
+
+        type_label = tk.Label(
+            type_frame,
+            text="目标类型",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        type_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
+
+        self.type_var = tk.StringVar(value="科研")
+        type_options = [t.value for t in GoalType]
+        
+        type_container = tk.Frame(type_frame, bg=Colors.BG_CARD_LIGHT)
+        type_container.pack(fill=tk.X)
+        type_container.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        self.type_combobox = ttk.Combobox(
+            type_container,
+            textvariable=self.type_var,
+            values=type_options,
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            state="readonly"
+        )
+        self.type_combobox.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
+
+        priority_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+        priority_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
+
+        priority_label = tk.Label(
+            priority_frame,
+            text="优先级",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        priority_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
+
+        self.priority_var = tk.StringVar(value="中")
+        priority_options = [p.value for p in Priority]
+        
+        priority_container = tk.Frame(priority_frame, bg=Colors.BG_CARD_LIGHT)
+        priority_container.pack(fill=tk.X)
+        priority_container.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        self.priority_combobox = ttk.Combobox(
+            priority_container,
+            textvariable=self.priority_var,
+            values=priority_options,
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            state="readonly"
+        )
+        self.priority_combobox.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
+
+        date_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+        date_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
+
+        date_label = tk.Label(
+            date_frame,
+            text="目标日期",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        date_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
+
+        self.target_date_var = tk.StringVar()
+        
+        date_container = tk.Frame(date_frame, bg=Colors.BG_CARD_LIGHT)
+        date_container.pack(fill=tk.X)
+        date_container.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        self.target_date_entry = tk.Entry(
+            date_container,
+            textvariable=self.target_date_var,
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            bg=Colors.BG_CARD_LIGHT,
+            fg=Colors.TEXT_PRIMARY,
+            insertbackground=Colors.TEXT_PRIMARY,
+            relief=tk.FLAT
+        )
+        self.target_date_entry.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
+
+        if self.goal:
+            progress_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+            progress_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
+
+            progress_label = tk.Label(
+                progress_frame,
+                text="完成进度",
+                font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+                fg=Colors.TEXT_PRIMARY,
+                bg=Colors.BG_CARD
+            )
+            progress_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
+
+            slider_frame = tk.Frame(progress_frame, bg=Colors.BG_CARD_LIGHT)
+            slider_frame.pack(fill=tk.X)
+            slider_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+            progress_inner = tk.Frame(slider_frame, bg=Colors.BG_CARD_LIGHT)
+            progress_inner.pack(fill=tk.X, padx=Spacing.MD, pady=Spacing.MD)
+
+            self.progress_var = tk.IntVar(value=0)
+            self.progress_slider = tk.Scale(
+                progress_inner,
+                from_=0,
+                to=100,
+                orient=tk.HORIZONTAL,
+                variable=self.progress_var,
+                bg=Colors.BG_CARD_LIGHT,
+                fg=Colors.TEXT_PRIMARY,
+                highlightthickness=0,
+                troughcolor=Colors.BG_HOVER,
+                activebackground=Colors.ACCENT_PRIMARY,
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL)
+            )
+            self.progress_slider.pack(fill=tk.X)
+
+            self.progress_value_label = tk.Label(
+                progress_inner,
+                text="0%",
+                font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+                fg=Colors.ACCENT_PRIMARY,
+                bg=Colors.BG_CARD_LIGHT
+            )
+            self.progress_value_label.pack(anchor=tk.E)
+
+            self.progress_slider.config(command=self._update_progress_label)
+
+        desc_frame = tk.Frame(content_frame, bg=Colors.BG_CARD)
+        desc_frame.pack(fill=tk.BOTH, expand=True, pady=(0, Spacing.MD))
+
+        desc_label = tk.Label(
+            desc_frame,
+            text="目标描述",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        desc_label.pack(anchor=tk.W, pady=(0, Spacing.XS))
+
+        desc_container = tk.Frame(desc_frame, bg=Colors.BG_CARD_LIGHT)
+        desc_container.pack(fill=tk.BOTH, expand=True)
+        desc_container.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        self.desc_text = tk.Text(
+            desc_container,
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL),
+            bg=Colors.BG_CARD_LIGHT,
+            fg=Colors.TEXT_PRIMARY,
+            insertbackground=Colors.TEXT_PRIMARY,
+            relief=tk.FLAT,
+            wrap=tk.WORD,
+            height=4
+        )
+        self.desc_text.pack(fill=tk.BOTH, expand=True, padx=Spacing.MD, pady=Spacing.MD)
+
+        button_frame = tk.Frame(main_frame, bg=Colors.BG_CARD)
+        button_frame.pack(fill=tk.X, pady=(Spacing.MD, 0))
+
+        if self.goal and self.on_delete:
+            delete_btn = tk.Button(
+                button_frame,
+                text="删除目标",
+                bg=Colors.BG_CARD_LIGHT,
+                fg=Colors.ACCENT_DANGER,
+                font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+                relief=tk.FLAT,
+                bd=0,
+                padx=Spacing.XL,
+                pady=Spacing.LG,
+                cursor="hand2",
+                activebackground=Colors.BG_HOVER,
+                activeforeground=Colors.ACCENT_DANGER,
+                command=self._delete_goal
+            )
+            delete_btn.pack(side=tk.LEFT)
+
+        btn_right_frame = tk.Frame(button_frame, bg=Colors.BG_CARD)
+        btn_right_frame.pack(side=tk.RIGHT)
 
         cancel_btn = tk.Button(
-            button_frame,
+            btn_right_frame,
             text="取消",
-            bg=Colors.BG_CARD,
-            fg=Colors.TEXT_PRIMARY,
-            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL),
-            relief=tk.SOLID,
-            bd=1,
-            padx=25,
-            pady=10,
+            bg=Colors.BG_CARD_LIGHT,
+            fg=Colors.TEXT_SECONDARY,
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            relief=tk.FLAT,
+            bd=0,
+            padx=Spacing.XL,
+            pady=Spacing.LG,
             cursor="hand2",
-            command=self.destroy
+            activebackground=Colors.BG_HOVER,
+            activeforeground=Colors.TEXT_PRIMARY,
+            command=self.dialog.destroy
         )
-        cancel_btn.pack(side=tk.RIGHT, padx=(0, 10))
+        cancel_btn.pack(side=tk.LEFT, padx=(0, Spacing.SM))
+
+        save_btn = tk.Button(
+            btn_right_frame,
+            text="保存目标",
+            bg=Colors.ACCENT_PRIMARY,
+            fg="#ffffff",
+            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_SEMIBOLD),
+            relief=tk.FLAT,
+            bd=0,
+            padx=Spacing.XL,
+            pady=Spacing.LG,
+            cursor="hand2",
+            activebackground=Colors.ACCENT_HOVER,
+            activeforeground="#ffffff",
+            command=self._save_goal
+        )
+        save_btn.pack(side=tk.LEFT)
+
+    def _update_progress_label(self, value):
+        self.progress_value_label.config(text=f"{value}%")
 
     def _load_goal_data(self):
-        self.name_entry.insert(0, self.goal.name)
-        self.type_combo.set(self.goal.goal_type.value)
-        self.priority_combo.set(self.goal.priority)
-        self.status_combo.set(self.goal.status.value)
-        
-        if self.goal.target_date:
-            self.target_date_var.set(self.goal.target_date.isoformat())
-        
-        self.progress_var.set(str(int(self.goal.progress)))
-        
-        if self.goal.description:
-            self.desc_text.insert(tk.END, self.goal.description)
+        if self.goal:
+            self.name_entry.insert(0, self.goal.name)
+            self.type_var.set(self.goal.goal_type.value)
+            self.priority_var.set(self.goal.priority)
+            
+            if self.goal.target_date:
+                self.target_date_var.set(self.goal.target_date.strftime("%Y-%m-%d"))
+            
+            if hasattr(self, 'progress_var'):
+                self.progress_var.set(int(self.goal.progress))
+            
+            if self.goal.description:
+                self.desc_text.insert(tk.END, self.goal.description)
 
-    def _parse_date(self, date_str: str) -> Optional[date]:
-        if not date_str or not date_str.strip():
-            return None
-        try:
-            return datetime.strptime(date_str.strip(), "%Y-%m-%d").date()
-        except ValueError:
-            return None
-
-    def _save(self):
+    def _save_goal(self):
         name = self.name_entry.get().strip()
         if not name:
-            messagebox.showerror("错误", "请输入目标名称")
+            messagebox.showerror("错误", "请输入目标名称", parent=self.dialog)
             return
 
-        description = self.desc_text.get("1.0", tk.END).strip() or None
+        goal_type = GoalType(self.type_var.get())
+        priority = Priority(self.priority_var.get())
 
-        goal_type = GoalType.OTHER
-        for t in GoalType:
-            if t.value == self.type_combo.get():
-                goal_type = t
-                break
+        target_date_str = self.target_date_var.get().strip()
+        target_date = None
+        if target_date_str:
+            try:
+                target_date = date.fromisoformat(target_date_str)
+            except ValueError:
+                messagebox.showerror("错误", "请输入正确的日期格式 (YYYY-MM-DD)", parent=self.dialog)
+                return
 
-        status = GoalStatus.NOT_STARTED
-        for s in GoalStatus:
-            if s.value == self.status_combo.get():
-                status = s
-                break
+        description = self.desc_text.get("1.0", tk.END).strip()
 
-        target_date = self._parse_date(self.target_date_var.get())
-        priority = self.priority_combo.get()
-
-        try:
-            progress = float(self.progress_var.get())
-            progress = max(0, min(100, progress))
-        except ValueError:
-            progress = 0.0
-
-        if self.goal is None:
-            goal = Goal(
-                name=name,
-                description=description,
-                goal_type=goal_type,
-                status=status,
-                target_date=target_date,
-                progress=progress,
-                priority=priority
-            )
+        if self.goal:
+            self.goal.name = name
+            self.goal.goal_type = goal_type
+            self.goal.priority = priority
+            self.goal.target_date = target_date
+            self.goal.description = description
+            
+            if hasattr(self, 'progress_var'):
+                new_progress = float(self.progress_var.get())
+                if new_progress >= 100 and self.goal.progress < 100:
+                    self.goal.status = GoalStatus.ACHIEVED
+                elif new_progress < 100 and self.goal.progress >= 100:
+                    self.goal.status = GoalStatus.IN_PROGRESS
+                self.goal.progress = new_progress
+            
+            self.data_manager.update_goal(self.goal)
+            self.result = self.goal
         else:
-            goal = self.goal
-            goal.update(
+            new_goal = Goal(
                 name=name,
-                description=description,
                 goal_type=goal_type,
-                status=status,
+                priority=priority,
                 target_date=target_date,
-                progress=progress,
-                priority=priority
+                description=description
             )
+            self.data_manager.add_goal(new_goal)
+            self.result = new_goal
 
-        self.result = goal
         if self.on_save:
-            self.on_save(goal)
-        self.destroy()
+            self.on_save(self.result)
+        
+        self.dialog.destroy()
+
+    def _delete_goal(self):
+        if self.goal and self.on_delete:
+            if messagebox.askyesno(
+                "确认删除", 
+                f"确定要删除目标「{self.goal.name}」吗？\n\n此操作无法撤销。",
+                parent=self.dialog
+            ):
+                self.on_delete(self.goal)
+                self.dialog.destroy()
