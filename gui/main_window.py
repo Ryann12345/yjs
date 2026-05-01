@@ -1,10 +1,11 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
-from datetime import date
+from tkinter import ttk, messagebox, filedialog
+from datetime import date, datetime
 from typing import Optional
+import json
 
 from models import Task, Goal, UserInfo
-from gui.styles import Colors, Fonts, Styles
+from gui.styles import Colors, Fonts, Spacing, Styles
 from gui.setup_dialog import SetupDialog
 from gui.task_dialog import TaskDialog
 from gui.goal_dialog import GoalDialog
@@ -23,20 +24,19 @@ class MainWindow(tk.Tk):
 
         self.data_manager = DataManager()
         self.reminder_manager = ReminderManager()
+        
+        self._active_dialog: Optional[tk.Toplevel] = None
 
-        self.title("研究生规划助手")
-        self.geometry("1200x800")
-        self.minsize(1000, 700)
+        self.title("研究生规划工作台")
+        self.geometry("1400x900")
+        self.minsize(1200, 750)
         self.configure(bg=Colors.BG_MAIN)
 
         self._set_window_icon()
         self._create_menu_bar()
         self._create_main_layout()
 
-        if not self.data_manager.has_user_info():
-            self._show_setup_dialog()
-
-        self._check_reminders()
+        self._needs_setup = not self.data_manager.has_user_info()
 
     def _set_window_icon(self):
         try:
@@ -45,167 +45,259 @@ class MainWindow(tk.Tk):
             pass
 
     def _create_menu_bar(self):
-        menu_bar = tk.Menu(self)
+        menu_bar = tk.Menu(self, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
         self.config(menu=menu_bar)
 
-        file_menu = tk.Menu(menu_bar, tearoff=0)
-        menu_bar.add_cascade(label="文件", menu=file_menu)
-        file_menu.add_command(label="添加任务", command=self._add_task)
-        file_menu.add_command(label="添加目标", command=self._add_goal)
+        file_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        menu_bar.add_cascade(label="文件(F)", menu=file_menu)
+        file_menu.add_command(label="新建任务\tCtrl+N", command=self._add_task, accelerator="Ctrl+N")
+        file_menu.add_command(label="新建目标\tCtrl+G", command=self._add_goal, accelerator="Ctrl+G")
         file_menu.add_separator()
-        file_menu.add_command(label="导出数据", command=self._export_data)
+        file_menu.add_command(label="导入数据...", command=self._import_data)
+        file_menu.add_command(label="导出数据...", command=self._export_data)
         file_menu.add_separator()
-        file_menu.add_command(label="退出", command=self.quit)
+        file_menu.add_command(label="备份数据", command=self._backup_data)
+        file_menu.add_separator()
+        file_menu.add_command(label="退出\tAlt+F4", command=self.quit, accelerator="Alt+F4")
 
-        edit_menu = tk.Menu(menu_bar, tearoff=0)
-        menu_bar.add_cascade(label="编辑", menu=edit_menu)
-        edit_menu.add_command(label="个人信息", command=self._show_setup_dialog)
+        edit_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        menu_bar.add_cascade(label="编辑(E)", menu=edit_menu)
+        edit_menu.add_command(label="个人信息设置...", command=self._show_setup_dialog)
+        edit_menu.add_command(label="查看所有任务", command=self._show_all_tasks)
+        edit_menu.add_command(label="查看所有目标", command=self._show_all_goals)
         edit_menu.add_separator()
-        edit_menu.add_command(label="刷新", command=self._refresh_all)
+        edit_menu.add_command(label="刷新视图\tF5", command=self._refresh_all, accelerator="F5")
+        edit_menu.add_separator()
+        edit_menu.add_command(label="清除所有数据...", command=self._clear_all_data)
 
-        help_menu = tk.Menu(menu_bar, tearoff=0)
-        menu_bar.add_cascade(label="帮助", menu=help_menu)
+        view_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        menu_bar.add_cascade(label="视图(V)", menu=view_menu)
+        view_menu.add_command(label="今日待办", command=lambda: self._switch_tab(0))
+        view_menu.add_command(label="长期目标", command=lambda: self._switch_tab(1))
+        view_menu.add_command(label="时间线", command=lambda: self._switch_tab(2))
+        view_menu.add_separator()
+        view_menu.add_command(label="进度概览", command=self._focus_progress)
+        view_menu.add_command(label="规划建议", command=self._focus_advice)
+
+        help_menu = tk.Menu(menu_bar, tearoff=0, font=(Fonts.FAMILY, Fonts.SIZE_NORMAL))
+        menu_bar.add_cascade(label="帮助(H)", menu=help_menu)
+        help_menu.add_command(label="使用指南", command=self._show_guide)
+        help_menu.add_command(label="快捷键说明", command=self._show_shortcuts)
+        help_menu.add_separator()
         help_menu.add_command(label="关于", command=self._show_about)
 
+        self.bind_all("<Control-n>", lambda e: self._add_task())
+        self.bind_all("<Control-g>", lambda e: self._add_goal())
+        self.bind_all("<F5>", lambda e: self._refresh_all())
+
     def _create_main_layout(self):
-        self.main_paned = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
-        self.main_paned.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-
-        self._create_left_panel()
-        self._create_right_panel()
-
-    def _create_left_panel(self):
-        left_frame = tk.Frame(self.main_paned, bg=Colors.BG_CARD)
-        self.main_paned.add(left_frame, weight=3)
+        self.main_container = tk.Frame(self, bg=Colors.BG_MAIN)
+        self.main_container.pack(fill=tk.BOTH, expand=True, padx=Spacing.WINDOW_PADDING, pady=Spacing.WINDOW_PADDING)
 
         user_info = self.data_manager.get_user_info()
         if user_info:
-            header_frame = tk.Frame(left_frame, bg=Colors.BG_HEADER)
-            header_frame.pack(fill=tk.X)
+            self._create_header(user_info)
 
-            info_text = ""
-            if user_info.major:
-                info_text += f"专业：{user_info.major}"
-            if user_info.grade:
-                info_text += f" | 年级：{user_info.grade}"
-            if user_info.research_direction:
-                info_text += f"\n研究方向：{user_info.research_direction}"
-            if user_info.target:
-                info_text += f" | 目标：{user_info.target.value}"
+        content_container = tk.Frame(self.main_container, bg=Colors.BG_MAIN)
+        content_container.pack(fill=tk.BOTH, expand=True)
 
+        left_frame = tk.Frame(content_container, bg=Colors.BG_MAIN)
+        left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, Spacing.MD))
+
+        right_frame = tk.Frame(content_container, bg=Colors.BG_MAIN, width=380)
+        right_frame.pack(side=tk.RIGHT, fill=tk.Y)
+        right_frame.pack_propagate(False)
+
+        self._create_left_panel(left_frame)
+        self._create_right_panel(right_frame)
+
+    def _create_header(self, user_info: UserInfo):
+        header_frame = tk.Frame(self.main_container, bg=Colors.BG_CARD)
+        header_frame.pack(fill=tk.X, pady=(0, Spacing.LG))
+        header_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        left_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
+        left_header.pack(side=tk.LEFT, padx=Spacing.XL, pady=Spacing.MD)
+
+        welcome_label = tk.Label(
+            left_header,
+            text="研究生规划工作台",
+            font=(Fonts.FAMILY_TITLE, Fonts.SIZE_H2, Fonts.WEIGHT_BOLD),
+            fg=Colors.TEXT_PRIMARY,
+            bg=Colors.BG_CARD
+        )
+        welcome_label.pack(anchor=tk.W)
+
+        info_parts = []
+        if user_info.major:
+            info_parts.append(f"专业：{user_info.major}")
+        if user_info.grade:
+            info_parts.append(f"年级：{user_info.grade}")
+        if user_info.research_direction:
+            info_parts.append(f"研究方向：{user_info.research_direction}")
+        if user_info.target:
+            info_parts.append(f"发展目标：{user_info.target.value}")
+
+        if info_parts:
+            info_text = "  |  ".join(info_parts)
             info_label = tk.Label(
-                header_frame,
+                left_header,
                 text=info_text,
-                font=(Fonts.FAMILY, Fonts.SIZE_NORMAL),
-                fg=Colors.TEXT_LIGHT,
-                bg=Colors.BG_HEADER,
-                justify=tk.LEFT,
-                padx=15,
-                pady=10
+                font=(Fonts.FAMILY, Fonts.SIZE_SMALL),
+                fg=Colors.TEXT_SECONDARY,
+                bg=Colors.BG_CARD
             )
-            info_label.pack(fill=tk.X)
+            info_label.pack(anchor=tk.W, pady=(Spacing.XS, 0))
 
-        button_frame = tk.Frame(left_frame, bg=Colors.BG_CARD)
-        button_frame.pack(fill=tk.X, padx=10, pady=10)
+        right_header = tk.Frame(header_frame, bg=Colors.BG_CARD)
+        right_header.pack(side=tk.RIGHT, padx=Spacing.XL, pady=Spacing.MD)
+
+        date_label = tk.Label(
+            right_header,
+            text=date.today().strftime("%Y年%m月%d日  %A"),
+            font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE),
+            fg=Colors.TEXT_SECONDARY,
+            bg=Colors.BG_CARD
+        )
+        date_label.pack(anchor=tk.E)
+
+    def _create_left_panel(self, parent):
+        toolbar_frame = tk.Frame(parent, bg=Colors.BG_CARD)
+        toolbar_frame.pack(fill=tk.X, pady=(0, Spacing.MD))
+        toolbar_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        btn_container = tk.Frame(toolbar_frame, bg=Colors.BG_CARD)
+        btn_container.pack(fill=tk.X, padx=Spacing.LG, pady=Spacing.MD)
 
         add_task_btn = tk.Button(
-            button_frame,
-            text="+ 添加任务",
-            bg=Colors.ACCENT_PRIMARY,
-            fg="#ffffff",
-            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_BOLD),
-            relief=tk.FLAT,
-            padx=20,
-            pady=10,
-            cursor="hand2",
-            command=self._add_task
+            btn_container,
+            text="  +  新建任务  ",
+            **Styles.get_button_style(primary=True)
         )
-        add_task_btn.pack(side=tk.LEFT, padx=(0, 10))
+        add_task_btn.configure(command=self._add_task)
+        add_task_btn.pack(side=tk.LEFT, padx=(0, Spacing.SM))
 
         add_goal_btn = tk.Button(
-            button_frame,
-            text="+ 添加目标",
-            bg=Colors.ACCENT_SUCCESS,
-            fg="#ffffff",
-            font=(Fonts.FAMILY, Fonts.SIZE_NORMAL, Fonts.WEIGHT_BOLD),
-            relief=tk.FLAT,
-            padx=20,
-            pady=10,
-            cursor="hand2",
-            command=self._add_goal
+            btn_container,
+            text="  +  新建目标  ",
+            **Styles.get_button_style(success=True)
         )
-        add_goal_btn.pack(side=tk.LEFT)
+        add_goal_btn.configure(command=self._add_goal)
+        add_goal_btn.pack(side=tk.LEFT, padx=(0, Spacing.LG))
 
-        self.notebook = ttk.Notebook(left_frame)
-        self.notebook.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        refresh_btn = tk.Button(
+            btn_container,
+            text="  🔄  刷新  ",
+            **Styles.get_button_style()
+        )
+        refresh_btn.configure(command=self._refresh_all)
+        refresh_btn.pack(side=tk.LEFT)
+
+        notebook_frame = tk.Frame(parent, bg=Colors.BG_CARD)
+        notebook_frame.pack(fill=tk.BOTH, expand=True)
+        notebook_frame.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
+
+        style = ttk.Style()
+        style.configure('TNotebook', background=Colors.BG_CARD, borderwidth=0)
+        style.configure('TNotebook.Tab', 
+                       font=(Fonts.FAMILY, Fonts.SIZE_SUBTITLE, Fonts.WEIGHT_NORMAL),
+                       padding=[20, 10],
+                       background=Colors.BG_HOVER,
+                       foreground=Colors.TEXT_SECONDARY)
+        style.map('TNotebook.Tab',
+                  background=[('selected', Colors.BG_CARD)],
+                  foreground=[('selected', Colors.ACCENT_PRIMARY)],
+                  padding=[('selected', [20, 12])])
+
+        self.notebook = ttk.Notebook(notebook_frame)
+        self.notebook.pack(fill=tk.BOTH, expand=True)
 
         self.today_panel = TodayPanel(
             self.notebook,
             self.data_manager,
-            on_task_click=self._edit_task
+            on_task_click=self._edit_task,
+            on_task_delete=self._delete_task
         )
-        self.notebook.add(self.today_panel, text="今日待办")
+        self.notebook.add(self.today_panel, text="  📋  今日待办  ")
 
         self.goals_panel = GoalsPanel(
             self.notebook,
             self.data_manager,
-            on_goal_click=self._edit_goal
+            on_goal_click=self._edit_goal,
+            on_goal_delete=self._delete_goal
         )
-        self.notebook.add(self.goals_panel, text="长期目标")
+        self.notebook.add(self.goals_panel, text="  🎯  长期目标  ")
 
         self.timeline_panel = TimelinePanel(
             self.notebook,
             self.data_manager
         )
-        self.notebook.add(self.timeline_panel, text="时间线")
+        self.notebook.add(self.timeline_panel, text="  📅  时间线  ")
 
-    def _create_right_panel(self):
-        right_frame = tk.Frame(self.main_paned, bg=Colors.BG_CARD)
-        self.main_paned.add(right_frame, weight=2)
-
-        progress_label = tk.Label(
-            right_frame,
-            text="进度概览",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        )
-        progress_label.pack(fill=tk.X, padx=15, pady=(15, 5))
+    def _create_right_panel(self, parent):
+        progress_card = tk.Frame(parent, bg=Colors.BG_CARD)
+        progress_card.pack(fill=tk.X, pady=(0, Spacing.MD))
+        progress_card.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
 
         self.progress_panel = ProgressPanel(
-            right_frame,
+            progress_card,
             self.data_manager
         )
         self.progress_panel.pack(fill=tk.BOTH, expand=True)
 
-        advice_label = tk.Label(
-            right_frame,
-            text="规划建议",
-            font=(Fonts.FAMILY, Fonts.SIZE_TITLE, Fonts.WEIGHT_BOLD),
-            fg=Colors.TEXT_PRIMARY,
-            bg=Colors.BG_CARD
-        )
-        advice_label.pack(fill=tk.X, padx=15, pady=(15, 5))
+        advice_card = tk.Frame(parent, bg=Colors.BG_CARD)
+        advice_card.pack(fill=tk.BOTH, expand=True)
+        advice_card.configure(highlightbackground=Colors.BORDER_COLOR, highlightthickness=1)
 
         self.advice_panel = AdvicePanel(
-            right_frame,
+            advice_card,
             self.data_manager
         )
         self.advice_panel.pack(fill=tk.BOTH, expand=True)
 
     def _show_setup_dialog(self):
-        SetupDialog(self, self.data_manager, on_complete=self._on_setup_complete)
+        if self._check_dialog_open():
+            return
+        dialog = SetupDialog(self, self.data_manager, on_complete=self._on_setup_complete)
+        self._set_active_dialog(dialog)
+        self.wait_window(dialog)
 
     def _on_setup_complete(self, user_info: Optional[UserInfo]):
+        self._clear_active_dialog()
         self._refresh_all()
 
+    def _check_dialog_open(self) -> bool:
+        if self._active_dialog and self._active_dialog.winfo_exists():
+            self._active_dialog.lift()
+            self._active_dialog.focus_force()
+            return True
+        return False
+
+    def _set_active_dialog(self, dialog: tk.Toplevel):
+        self._active_dialog = dialog
+
+    def _clear_active_dialog(self):
+        self._active_dialog = None
+
     def _add_task(self):
-        TaskDialog(self, on_save=self._on_task_saved)
+        if self._check_dialog_open():
+            return
+        dialog = TaskDialog(self, on_save=self._on_task_saved, on_cancel=self._clear_active_dialog)
+        self._set_active_dialog(dialog)
 
     def _edit_task(self, task: Task):
-        TaskDialog(self, task=task, on_save=self._on_task_saved)
+        if self._check_dialog_open():
+            return
+        dialog = TaskDialog(self, task=task, on_save=self._on_task_saved, on_cancel=self._clear_active_dialog)
+        self._set_active_dialog(dialog)
+
+    def _delete_task(self, task: Task):
+        if messagebox.askyesno("确认删除", f"确定要删除任务「{task.title}」吗？\n此操作无法撤销。"):
+            self.data_manager.delete_task(task.id)
+            self._refresh_all()
 
     def _on_task_saved(self, task: Task):
+        self._clear_active_dialog()
         existing_task = self.data_manager.get_task(task.id)
         if existing_task:
             self.data_manager.update_task(task)
@@ -214,12 +306,24 @@ class MainWindow(tk.Tk):
         self._refresh_all()
 
     def _add_goal(self):
-        GoalDialog(self, on_save=self._on_goal_saved)
+        if self._check_dialog_open():
+            return
+        dialog = GoalDialog(self, on_save=self._on_goal_saved, on_cancel=self._clear_active_dialog)
+        self._set_active_dialog(dialog)
 
     def _edit_goal(self, goal: Goal):
-        GoalDialog(self, goal=goal, on_save=self._on_goal_saved)
+        if self._check_dialog_open():
+            return
+        dialog = GoalDialog(self, goal=goal, on_save=self._on_goal_saved, on_cancel=self._clear_active_dialog)
+        self._set_active_dialog(dialog)
+
+    def _delete_goal(self, goal: Goal):
+        if messagebox.askyesno("确认删除", f"确定要删除目标「{goal.name}」吗？\n此操作无法撤销。"):
+            self.data_manager.delete_goal(goal.id)
+            self._refresh_all()
 
     def _on_goal_saved(self, goal: Goal):
+        self._clear_active_dialog()
         existing_goal = self.data_manager.get_goal(goal.id)
         if existing_goal:
             self.data_manager.update_goal(goal)
@@ -252,6 +356,46 @@ class MainWindow(tk.Tk):
 
             messagebox.showinfo("提醒", reminder_text)
 
+    def _switch_tab(self, index: int):
+        self.notebook.select(index)
+
+    def _focus_progress(self):
+        pass
+
+    def _focus_advice(self):
+        pass
+
+    def _show_all_tasks(self):
+        self.notebook.select(0)
+
+    def _show_all_goals(self):
+        self.notebook.select(1)
+
+    def _import_data(self):
+        file_path = filedialog.askopenfilename(
+            title="导入数据",
+            filetypes=[("JSON文件", "*.json"), ("所有文件", "*.*")]
+        )
+        if file_path:
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                
+                if messagebox.askyesno("确认导入", "导入数据将覆盖现有数据，是否继续？"):
+                    if "tasks" in data:
+                        for task_dict in data["tasks"]:
+                            self.data_manager.add_task(Task.from_dict(task_dict))
+                    if "goals" in data:
+                        for goal_dict in data["goals"]:
+                            self.data_manager.add_goal(Goal.from_dict(goal_dict))
+                    if "user_info" in data and data["user_info"]:
+                        self.data_manager.save_user_info(UserInfo.from_dict(data["user_info"]))
+                    
+                    self._refresh_all()
+                    messagebox.showinfo("导入成功", "数据已成功导入！")
+            except Exception as e:
+                messagebox.showerror("导入失败", f"导入数据时出错：{str(e)}")
+
     def _export_data(self):
         from datetime import datetime
         import json
@@ -267,25 +411,96 @@ class MainWindow(tk.Tk):
             filename = f"graduate_plan_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
             with open(filename, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
-            messagebox.showinfo("导出成功", f"数据已导出到：{filename}")
+            messagebox.showinfo("导出成功", f"数据已导出到：\n{filename}")
         except Exception as e:
             messagebox.showerror("导出失败", f"导出数据时出错：{str(e)}")
+
+    def _backup_data(self):
+        try:
+            self.data_manager.backup_data()
+            messagebox.showinfo("备份成功", "数据已备份到 data/backup 目录")
+        except Exception as e:
+            messagebox.showerror("备份失败", f"备份数据时出错：{str(e)}")
+
+    def _clear_all_data(self):
+        if messagebox.askyesno("警告", "确定要清除所有数据吗？\n此操作将删除所有任务和目标，且无法撤销！"):
+            if messagebox.askyesno("确认", "再次确认：真的要清除所有数据吗？"):
+                self.data_manager.clear_all_data()
+                self._refresh_all()
+                messagebox.showinfo("已清除", "所有数据已清除")
+
+    def _show_guide(self):
+        guide_text = """研究生规划工作台 - 使用指南
+
+📋 任务管理
+• 点击「新建任务」添加任务
+• 设置任务类型、优先级和截止日期
+• 勾选复选框标记任务完成
+• 点击「编辑」修改任务详情
+
+🎯 目标管理
+• 点击「新建目标」添加长期目标
+• 设置目标类型和目标日期
+• 追踪目标进度
+
+📊 进度查看
+• 右侧面板显示实时统计
+• 任务统计和目标统计分开显示
+• 整体进度一目了然
+
+💡 规划建议
+• 根据当前状态提供智能建议
+• 帮助你优化时间规划
+
+快捷键：
+• Ctrl+N  新建任务
+• Ctrl+G  新建目标
+• F5      刷新视图"""
+        messagebox.showinfo("使用指南", guide_text)
+
+    def _show_shortcuts(self):
+        shortcuts_text = """快捷键说明
+
+▸ 全局快捷键
+  Ctrl + N    新建任务
+  Ctrl + G    新建目标
+  F5          刷新视图
+  Alt + F4    退出程序
+
+▸ 操作提示
+  • 点击任务卡片可以编辑
+  • 点击目标卡片可以编辑
+  • 右键菜单（如有）提供更多操作
+
+▸ 数据管理
+  • 数据自动保存到本地
+  • 可通过「文件」菜单导入/导出
+  • 建议定期备份数据"""
+        messagebox.showinfo("快捷键说明", shortcuts_text)
 
     def _show_about(self):
         messagebox.showinfo(
             "关于",
-            "研究生规划助手 v1.0\n\n"
-            "一款帮助研究生规划学习和生活的工具软件。\n\n"
+            "研究生规划工作台 v2.0\n\n"
+            "一款专业的研究生学习生活规划工具。\n\n"
             "功能特性：\n"
-            "- 个人信息设置（专业、年级、研究方向、目标）\n"
-            "- 任务管理（课程、论文、实习、竞赛、导师沟通等）\n"
-            "- 目标管理（读博、就业、发论文等）\n"
-            "- 时间线视图\n"
-            "- 进度跟踪\n"
-            "- 智能提醒\n"
-            "- 规划建议\n"
-            "- 本地数据存储"
+            "✓ 个人信息设置（专业、年级、研究方向、发展目标）\n"
+            "✓ 任务管理（课程、论文、实习、竞赛、导师沟通等）\n"
+            "✓ 目标管理（读博、就业、发论文、奖学金、项目等）\n"
+            "✓ 时间线视图 - 直观查看任务分布\n"
+            "✓ 进度跟踪 - 任务和目标统计分离\n"
+            "✓ 智能提醒 - 逾期和即将截止提醒\n"
+            "✓ 规划建议 - 基于AI的智能建议\n"
+            "✓ 本地数据存储 - 数据安全可靠\n"
+            "✓ 数据导入/导出 - 灵活的数据管理"
         )
 
+    def _after_init(self):
+        if self._needs_setup:
+            self._show_setup_dialog()
+        else:
+            self._check_reminders()
+
     def run(self):
+        self.after(100, self._after_init)
         self.mainloop()
